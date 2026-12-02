@@ -21,10 +21,30 @@
 .kids-prototype .breath-circle { width: min(78vw, 42dvh, 340px); height: min(78vw, 42dvh, 340px); background: #f6f1e8c9; }
 .kids-prototype .water-clip { opacity: .34; }
 .kids-prototype .wave { opacity: .55; }
-.kids-prototype .circle-label { justify-content: space-between; padding: 14px; }
+.kids-prototype .breath-circle:where(:not([data-phase="preparation"])) .circle-label { justify-content: space-between; padding: 14px; }
 .kids-prototype .circle-label h2 { font-family: inherit; font-size: 1rem; letter-spacing: 0; line-height: 1.3; }
-.kids-prototype .phase-count { margin: auto 0 0; font-size: 1.1rem; font-weight: 500; }
+.kids-prototype .breath-circle:where(:not([data-phase="preparation"])) .phase-count { margin: auto 0 0; font-size: 1.1rem; font-weight: 500; }
 .kids-prototype .breath-route-guidance { display: none; }
+
+/* Use the shared centered label during preparation. Size the type against the
+   circle so enlarged text can wrap inside the curved edge on small screens. */
+.kids-prototype .breath-circle[data-phase="preparation"] { container-type: inline-size; }
+.kids-prototype .breath-circle[data-phase="preparation"] .circle-label { padding: 8%; }
+.kids-prototype .breath-circle[data-phase="preparation"] .circle-label h2 {
+  font-size: min(1.25rem, 14.5cqi);
+  line-height: 1.2;
+  word-break: normal;
+  text-wrap: balance;
+}
+.kids-prototype .breath-circle[data-phase="preparation"] .phase-count { font-size: min(1.4rem, 14.5cqi); margin-top: .35em; }
+
+/* Flower already fades in using phase progress. Reveal the other foregrounds
+   when their first active phase starts, with reduced motion handled globally. */
+.magic-balloon-circle .breath-circle[data-phase="preparation"] .magic-balloon-layers { visibility: hidden; }
+.magic-balloon-circle .breath-circle:not([data-phase="preparation"]) .magic-balloon-layers,
+.bee-flight-area { animation: kids-art-reveal 180ms ease-out; }
+@keyframes kids-art-reveal { from { opacity: 0; } }
+
 .kids-illustration { position: absolute; width: 64%; aspect-ratio: 1; top: 17%; left: 18%; pointer-events: none; }
 /* Source PNGs remain untouched; all layers retain their intrinsic proportions. */
 .kids-paint { position: absolute; inset: 0; width: 100%; height: 100%; }
