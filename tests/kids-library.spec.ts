@@ -62,7 +62,7 @@ for(const inhale of[1,2,3,4,5,6])test(`${inhale}:${inhale*2}: ratios, saved prof
 });
 test('invalid stored profile normalizes without disturbing adult Custom and Back restores Kids filter',async({page})=>{
  await open(page,'en',{rhythm:[99,8,1,8],minutes:-3});await details(page);await settings(page);await expect(page.locator('#kids-inhale')).toHaveValue('6');await expect(page.locator('#duration')).toHaveValue('1');
- await page.locator('.discovery-back').click();await expect(page.getByRole('button',{name:en.categoryKids,exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.locator('.practice-card')).toHaveCount(2);
+ await page.locator('.discovery-back').click();await expect(page.getByRole('button',{name:en.categoryKids,exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.locator('.practice-card')).toHaveCount(3);
  await page.locator('.discovery-back').click();await page.locator('[data-home-choice="custom"]').click();
  for(const [i,value]of adult.rhythm.entries())await expect(page.locator(`#phase-value-${i}`)).toHaveValue(String(value));await expect(page.locator('#duration')).toHaveValue('7');
 });

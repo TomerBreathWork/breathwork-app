@@ -21,6 +21,11 @@ All 19 PWA and offline checks passed in that run.
   and keyboard focus can be obscured with the consent notice open at 200%
   text size. The shared Japanese library also has a hidden Back label.
   The Magic Balloon introduction has its own corrected Back label.
+- The existing recorded-bowl lifecycle test is sensitive to when Pause is
+  clicked relative to a queued cue. Its Resume offset assertion also failed
+  on a rerun of the original production commit. The test can observe playback
+  being queued before it begins, so a cue requeued on Resume can have a zero
+  offset.
 - The development server reports a Vite warning about importing
   `public/media/manifest.json` from JavaScript. The production build succeeds.
 
