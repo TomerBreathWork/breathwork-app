@@ -14,6 +14,11 @@ FPS = 24
 WIDTH, HEIGHT = 480, 780
 CIRCLE_RESOLUTION = 626
 INFLATION_STOPS = (0.27, 0.49, 0.73, 1.0)
+DEFAULT_INHALE_SECONDS = 3
+DEFAULT_EXHALE_SECONDS = 5
+DEFAULT_MINUTES = 1
+TRANSITION_SECONDS = 0.5
+# Provisional until the release recording is final.
 RELEASE_SECONDS = 1.6
 RESAMPLE = Image.Resampling.LANCZOS
 INK = "#244a46"
@@ -47,20 +52,38 @@ def smoothstep(progress):
     return progress * progress * (3 - 2 * progress)
 
 
+def cycle_seconds(inhale_seconds, exhale_seconds):
+    return inhale_seconds + exhale_seconds + 2 * TRANSITION_SECONDS
+
+
+def session_end_seconds(minutes, inhale_seconds, exhale_seconds):
+    cycle = cycle_seconds(inhale_seconds, exhale_seconds)
+    return math.ceil(minutes * 60 / cycle) * cycle
+
+
 def phase_at(elapsed, inhale_seconds, exhale_seconds):
-    breath_index, offset = divmod(elapsed, inhale_seconds + exhale_seconds)
+    breath_index, offset = divmod(elapsed, cycle_seconds(inhale_seconds, exhale_seconds))
     stage = int(breath_index) % 3
+    start, end = INFLATION_STOPS[stage:stage + 2]
     if offset < inhale_seconds:
-        size = INFLATION_STOPS[stage]
+        size = start
         if is_release_inhale(breath_index):
-            release = smoothstep(min(offset / RELEASE_SECONDS, 1))
-            size = 1 + (INFLATION_STOPS[0] - 1) * release
+            duration = min(RELEASE_SECONDS, inhale_seconds)
+            release = smoothstep(min(offset / duration, 1))
+            size = 1 + (start - 1) * release
         return size, offset / inhale_seconds, "Inhale", math.ceil(inhale_seconds - offset)
 
-    progress = (offset - inhale_seconds) / exhale_seconds
-    start, end = INFLATION_STOPS[stage:stage + 2]
+    exhale_start = inhale_seconds + TRANSITION_SECONDS
+    if offset < exhale_start:
+        return start, 1, None, None
+
+    exhale_end = exhale_start + exhale_seconds
+    if offset >= exhale_end:
+        return end, 0, None, None
+
+    progress = (offset - exhale_start) / exhale_seconds
     size = start + (end - start) * smoothstep(progress)
-    return size, 1 - progress, "Exhale", math.ceil(inhale_seconds + exhale_seconds - offset)
+    return size, 1 - progress, "Exhale", math.ceil(exhale_end - offset)
 
 
 def scenery(size, water):
@@ -108,19 +131,21 @@ def frame(elapsed, inhale_seconds, exhale_seconds, end):
 
     art = scenery(size, water).resize((diameter, diameter), RESAMPLE)
     image.paste(art, (center - diameter // 2, circle_top), art)
-    draw.rounded_rectangle(
-        (center - 50, circle_top + 13, center + 50, circle_top + 43), radius=15, fill="#fcfcf5",
-    )
-    centered(draw, phase, (center, circle_top + 28), 14, face="DejaVuSans-Bold")
-    draw.rounded_rectangle(
-        (center - 21, circle_bottom - 44, center + 21, circle_bottom - 14), radius=15, fill="#fcfcf5",
-    )
-    centered(draw, str(count), (center, circle_bottom - 29), 16, face="DejaVuSans-Bold")
+    if phase is not None:
+        draw.rounded_rectangle(
+            (center - 50, circle_top + 13, center + 50, circle_top + 43), radius=15, fill="#fcfcf5",
+        )
+        centered(draw, phase, (center, circle_top + 28), 14, face="DejaVuSans-Bold")
+        draw.rounded_rectangle(
+            (center - 21, circle_bottom - 44, center + 21, circle_bottom - 14),
+            radius=15, fill="#fcfcf5",
+        )
+        centered(draw, str(count), (center, circle_bottom - 29), 16, face="DejaVuSans-Bold")
+        cue = ("Breathe in gently through your nose" if phase == "Inhale"
+               else "Breathe out softly through your mouth")
+        centered(draw, cue, (center, circle_bottom + 29), 13, SECONDARY_INK)
 
-    cue = ("Breathe in gently through your nose" if phase == "Inhale"
-           else "Breathe out softly through your mouth")
-    centered(draw, cue, (center, circle_bottom + 29), 13, SECONDARY_INK)
-    remaining = max(0, end - math.floor(elapsed))
+    remaining = max(0, math.ceil(end - elapsed))
     centered(draw, f"{remaining // 60:02}:{remaining % 60:02}",
              (center, circle_bottom + 71), 24, face="DejaVuSans-Bold")
     centered(draw, "Time remaining", (center, circle_bottom + 95), 12, SECONDARY_INK)
@@ -144,13 +169,13 @@ def frame(elapsed, inhale_seconds, exhale_seconds, end):
 
 def preview_duration(inhale_seconds, exhale_seconds):
     # Show three inflations, the release inhale, and the following exhale.
-    return 4 * (inhale_seconds + exhale_seconds) + 1
+    return round(4 * cycle_seconds(inhale_seconds, exhale_seconds) + 1)
 
 
-def render(output, inhale_seconds=3, exhale_seconds=6):
-    breath = inhale_seconds + exhale_seconds
-    end = math.ceil(60 / breath) * breath
-    seconds = preview_duration(inhale_seconds, exhale_seconds)
+def render(output, inhale_seconds=DEFAULT_INHALE_SECONDS, exhale_seconds=DEFAULT_EXHALE_SECONDS,
+           minutes=DEFAULT_MINUTES):
+    end = session_end_seconds(minutes, inhale_seconds, exhale_seconds)
+    seconds = min(end, preview_duration(inhale_seconds, exhale_seconds))
     command = [
         "ffmpeg", "-v", "error", "-n", "-f", "rawvideo", "-pixel_format", "rgb24",
         "-video_size", f"{WIDTH}x{HEIGHT}", "-framerate", str(FPS), "-i", "-",
@@ -158,7 +183,7 @@ def render(output, inhale_seconds=3, exhale_seconds=6):
         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output),
     ]
     with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
-        for index in range(seconds * FPS):
+        for index in range(round(seconds * FPS)):
             encoder.stdin.write(frame(index / FPS, inhale_seconds, exhale_seconds, end).tobytes())
         encoder.stdin.close()
         if encoder.wait():
@@ -168,7 +193,10 @@ def render(output, inhale_seconds=3, exhale_seconds=6):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--inhale", type=int, choices=range(2, 7), default=3)
-    parser.add_argument("--exhale", type=int, choices=range(3, 13), default=6)
+    parser.add_argument("--inhale", type=int, choices=range(2, 7), default=DEFAULT_INHALE_SECONDS)
+    parser.add_argument("--exhale", type=int, choices=range(3, 13), default=DEFAULT_EXHALE_SECONDS)
+    parser.add_argument("--minutes", type=int, default=DEFAULT_MINUTES, metavar="1–120")
     args = parser.parse_args()
-    render(args.output, args.inhale, args.exhale)
+    if not 1 <= args.minutes <= 120:
+        parser.error("--minutes must be between 1 and 120")
+    render(args.output, args.inhale, args.exhale, args.minutes)
