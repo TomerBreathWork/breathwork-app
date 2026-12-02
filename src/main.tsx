@@ -27,6 +27,9 @@ import { AdvancedOptions } from "./components/AdvancedOptions";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { BeeIntroduction } from "./components/BeeIntroduction";
 import { BeeSession } from "./components/BeeSession";
+import { MagicBalloonIntroduction } from "./components/MagicBalloonIntroduction";
+import { MagicBalloonSession } from "./components/MagicBalloonSession";
+import { loadMagicBalloonSettings, magicBalloonSessionSettings, normalizeMagicBalloonSettings, saveMagicBalloonSettings } from "./magic-balloon-settings";
 import { beeSessionSettings, loadBeeSettings, normalizeBeeSettings, saveBeeSettings } from "./bee-settings";
 import type { KidsPracticeId } from "./kids-settings";
 import { FlowerCandleIntroduction } from "./components/FlowerCandleIntroduction";
@@ -40,6 +43,7 @@ import { analytics, type AnalyticsView } from "./analytics";
 import "./style.css";
 import "./prototypes/flower-candle.css";
 import "./bee.css";
+import "./magic-balloon.css";
 const FlowerCandlePrototype = import.meta.env.DEV
   ? React.lazy(() => import("./prototypes/FlowerCandlePrototype"))
   : () => null;
@@ -56,11 +60,16 @@ function App() {
     ? normalizeKidsSettings(launchNavigation.current.draft) : loadKidsSettings());
   const [beeSettings,setBeeSettings]=useState(()=>launchKids==='bee-breathing'&&launchNavigation?.current.draft?.practiceId==='bee-breathing'
     ?normalizeBeeSettings(launchNavigation.current.draft):loadBeeSettings());
+  const [balloonSettings, setBalloonSettings] = useState(() => launchKids === "magic-balloon" &&
+    launchNavigation?.current.draft?.practiceId === "magic-balloon"
+    ? normalizeMagicBalloonSettings(launchNavigation.current.draft) : loadMagicBalloonSettings());
   const settings = useMemo(() => kidsSelected==='flower-candle' ? kidsSessionSettings(adultSettings,kidsSettings)
-    : kidsSelected==='bee-breathing'?beeSessionSettings(adultSettings,beeSettings):adultSettings,
-    [adultSettings,kidsSettings,beeSettings,kidsSelected]);
+    : kidsSelected==='bee-breathing'?beeSessionSettings(adultSettings,beeSettings)
+      : kidsSelected === "magic-balloon" ? magicBalloonSessionSettings(adultSettings, balloonSettings) : adultSettings,
+    [adultSettings,kidsSettings,beeSettings,balloonSettings,kidsSelected]);
   useEffect(() => saveKidsSettings(kidsSettings),[kidsSettings]);
   useEffect(() => saveBeeSettings(beeSettings),[beeSettings]);
+  useEffect(() => saveMagicBalloonSettings(balloonSettings), [balloonSettings]);
   useEffect(() => { if (kidsSelected==='flower-candle') preloadFlowerCandleArt(); },[kidsSelected]);
 
   const [background, setBackground] = useState(settingsBackground);
@@ -76,6 +85,7 @@ function App() {
       if (kids) {
         if (kids==='flower-candle' && draft?.practiceId === kids) setKidsSettings(normalizeKidsSettings(draft));
         if (kids==='bee-breathing' && draft?.practiceId===kids) setBeeSettings(normalizeBeeSettings(draft));
+        if (kids === "magic-balloon" && draft?.practiceId === kids) setBalloonSettings(normalizeMagicBalloonSettings(draft));
         return true;
       }
       return false;
@@ -122,7 +132,8 @@ function App() {
     if (kidsSelected) {
       if (patch.rhythm !== undefined || patch.minutes !== undefined) {
         if(kidsSelected==='flower-candle')setKidsSettings(value => normalizeKidsSettings({...value,...patch}));
-        else setBeeSettings(value=>normalizeBeeSettings({...value,...patch}));
+        else if (kidsSelected === "bee-breathing") setBeeSettings(value=>normalizeBeeSettings({...value,...patch}));
+        else setBalloonSettings(value => normalizeMagicBalloonSettings({ ...value, ...patch }));
       }
       const {rhythm: _rhythm, minutes: _minutes, practiceId: _id, preset: _preset, customRhythm: _custom, homePracticeSelected: _selected, ...shared} = patch;
       if (Object.keys(shared).length) setAdultSettings(value=>({...value,...shared}));
@@ -170,7 +181,10 @@ function App() {
     const practice = getPractice(id)!;
     session.cancelPreparation();
     if (practice.audience === "kids") {
-      navigation.open({name:"details",id},id==='bee-breathing'?beeSessionSettings(adultSettings,beeSettings):kidsSessionSettings(adultSettings,kidsSettings));
+      const profile = id === "bee-breathing" ? beeSessionSettings(adultSettings, beeSettings)
+        : id === "magic-balloon" ? magicBalloonSessionSettings(adultSettings, balloonSettings)
+          : kidsSessionSettings(adultSettings, kidsSettings);
+      navigation.open({name:"details",id},profile);
       return;
     }
     const next = adultSettings.practiceId === id ? { ...adultSettings, homePracticeSelected: true } : {
@@ -199,7 +213,8 @@ function App() {
       offlineStatus={offlineStatus}
     />
   );
-  const KidsSession=kidsSelected==='bee-breathing'?BeeSession:FlowerCandleSession;
+  const KidsSession = kidsSelected === "magic-balloon" ? MagicBalloonSession
+    : kidsSelected === "bee-breathing" ? BeeSession : FlowerCandleSession;
   return (
     <div
       className={`app-page ${active ? "session" : "settings-screen"} ${!active && navigation.screen.name !== "home" ? "discovery-screen" : ""} ${kidsSelected ? "kids-prototype" : ""}`}
@@ -236,6 +251,11 @@ function App() {
             onSelect={openPractice}
             back={navigation.back}
           />
+        ) : !active && navigation.screen.name === "details" && navigation.screen.id === "magic-balloon" ? (
+          <MagicBalloonIntroduction t={t} language={language} settings={settings} patch={patch}
+            back={navigation.back} start={() => void start()} preparing={session.preparing}
+            onNarrationBusy={value => { if (value) beginPractice(); setNarrationBusy(value); }}
+            unlockAudio={() => { session.cancelPreparation(); void session.unlockAudio(); }} />
         ) : !active && navigation.screen.name === "details" && navigation.screen.id === "bee-breathing" ? (
           <BeeIntroduction t={t} language={language} settings={settings} patch={patch}
             back={navigation.back} start={()=>void start()} preparing={session.preparing}

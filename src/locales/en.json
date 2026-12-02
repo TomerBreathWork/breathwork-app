@@ -236,5 +236,14 @@
   "beeInhaleHint": "Breathe in gently through your nose",
   "beeExhaleHint": "Breathe out through your nose with a soft hum",
   "kidsDizzinessComfort": "If you feel dizzy or uncomfortable, stop and return to normal breathing.",
-  "beeHumCue": "Mmmm"
+  "beeHumCue": "Mmmm",
+  "magicBalloonTitle": "Magic Balloon",
+  "magicBalloonShort": "A gentle, playful way to lengthen the exhale",
+  "magicBalloonParentsTitle": "For parents",
+  "magicBalloonParentsBody": "This exercise encourages children to gently lengthen their exhalation, notice their breathing rhythm, and practice self-regulation through play and imagination.",
+  "magicBalloonParentsSettings": "Before starting, adjust the nasal inhalation and oral exhalation durations to your child's comfortable rhythm. There is no need to force the breath or reach the end of the count.",
+  "magicBalloonComfort": "The balloon follows the breath – there's no need to force it to inflate.",
+  "magicBalloonChildrenTitle": "For children",
+  "magicBalloonChildrenBody": "Let's fill a big, colorful balloon together! With every breath out, the balloon grows a little bigger. After three exhalations, we'll gently let the air out and start again.",
+  "magicBalloonExhaleTime": "Exhale time"
 }

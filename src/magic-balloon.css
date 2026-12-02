@@ -1,0 +1,67 @@
+.magic-balloon-circle .breath-circle,
+.magic-balloon-still {
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 50%;
+}
+.magic-balloon-still {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: #e7f0f7;
+}
+.kids-card-art .magic-balloon-still { width: 56px; }
+.magic-balloon-sky, .magic-balloon-layers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.magic-balloon-circle .magic-balloon-sky { z-index: -2; }
+.magic-balloon-circle .water-clip { opacity: 1; }
+.magic-balloon-circle .water {
+  background: rgb(112 181 190 / 19%);
+  overflow: hidden;
+}
+.magic-balloon-circle .wave {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  border-radius: 0;
+  background: rgb(218 246 245 / 31%);
+  opacity: 1;
+  animation: none;
+}
+.magic-balloon-circle .hold-ring { display: none; }
+.magic-balloon-details {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-block-size: 0;
+}
+.magic-balloon-details .kids-intro-content {
+  padding-block-end: 16px;
+  scroll-padding-block: 8px 16px;
+}
+.magic-balloon-details .kids-intro-content:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+}
+@media (max-height: 400px) and (orientation: landscape) {
+  .magic-balloon-details .discovery-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+  }
+}
+.magic-balloon-overview .kids-settings-summary { margin-block: 6px; }
+.magic-balloon-details .magic-balloon-child {
+  grid-template-columns: clamp(64px, 20vw, 96px) minmax(0, 1fr);
+  align-items: start;
+}
+.magic-balloon-details .kids-parent-information summary,
+.magic-balloon-details .kids-practice-settings summary { width: fit-content; max-width: 100%; }
+.magic-balloon-duration output { white-space: nowrap; }

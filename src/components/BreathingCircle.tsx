@@ -3,6 +3,7 @@ import type { BreathingRoute } from "../practices";
 import { BreathRouteIcon } from "./BreathRouteIcon";
 import type { Language, Translator } from "../i18n";
 import { phaseCountdown } from "../countdown";
+import type { ReactNode } from "react";
 type Status = "running" | "paused" | "completed";
 export function BreathingCircle({
   t,
@@ -11,12 +12,18 @@ export function BreathingCircle({
   preparationProgress,
   language,
   routes,
+  backdrop,
+  foreground,
+  quietTransition = false,
 }: {
   t: Translator;
   status: Status;
   preparationProgress?: number;
   language: Language;
   routes: { inhale: BreathingRoute; exhale: BreathingRoute };
+  backdrop?: ReactNode;
+  foreground?: ReactNode;
+  quietTransition?: boolean;
   phase: {
     index: number;
     progress: number;
@@ -25,7 +32,7 @@ export function BreathingCircle({
   };
 }) {
   const preparing = preparationProgress !== undefined;
-  const hold = !preparing && (phase.index === 1 || phase.index === 3);
+  const hold = !preparing && !quietTransition && (phase.index === 1 || phase.index === 3);
   const fill = preparing
     ? 1 - preparationProgress
     : phase.index === 0
@@ -45,15 +52,17 @@ export function BreathingCircle({
           : t(hold ? "hold" : phase.index === 0 ? "inhale" : "exhale");
   return (
     <div
-      className={`breath-circle ${status === "running" && !hold ? "moving" : ""}`}
-      data-phase={preparing ? "preparation" : phase.index}
+      className={`breath-circle ${status === "running" && !hold && !quietTransition ? "moving" : ""}`}
+      data-phase={preparing ? "preparation" : quietTransition ? "transition" : phase.index}
       data-status={status}
     >
+      {backdrop}
       <div className="water-clip">
         <div className="water" style={{ height: `${fill * 100}%` }}>
           <div className="wave" />
         </div>
       </div>
+      {foreground}
       <svg className="hold-ring" viewBox="0 0 320 320" aria-hidden="true">
         <circle cx="160" cy="160" r="155" className="ring-track" />
         {hold && status !== "completed" && (
@@ -69,9 +78,9 @@ export function BreathingCircle({
       </svg>
       <div className="circle-label" dir="auto">
         <h2 aria-live="polite" aria-atomic="true">
-          {title}
+          {quietTransition && status === "running" ? "" : title}
         </h2>
-        {status !== "completed" && (
+        {status !== "completed" && !quietTransition && (
           <span
             className="phase-count"
             dir="ltr"
@@ -86,7 +95,7 @@ export function BreathingCircle({
           </span>
         )}
         <div className="breath-route-guidance">
-          {!preparing && !hold && status === "running" && (
+          {!preparing && !hold && !quietTransition && status === "running" && (
             <>
               <BreathRouteIcon
                 route={phase.index === 0 ? routes.inhale : routes.exhale}

@@ -8,6 +8,7 @@ import {
   type PracticeId,
 } from "../practices";
 import { BeeArtwork } from "./BeeArtwork";
+import { MagicBalloonStill } from "./MagicBalloonArtwork";
 import { Fragment } from "react";
 import { FlowerCandleStill } from "../prototypes/FlowerCandleCircle";
 import { CategoryIcon } from "./CategoryIcon";
@@ -68,7 +69,10 @@ export function PracticeLibrary({
               data-practice={practice.id}
               onClick={() => onSelect(practice.id)}
             >
-              {practice.id === "bee-breathing" ? <span className="kids-card-art"><BeeArtwork kind="bee" /></span> : practice.audience === "kids" ? <span className="kids-card-art"><FlowerCandleStill kind="flower" /><FlowerCandleStill kind="candle" /></span> : <CategoryIcon category={practice.icon} />}
+              {practice.id === "magic-balloon" ? <span className="kids-card-art"><MagicBalloonStill /></span>
+                : practice.id === "bee-breathing" ? <span className="kids-card-art"><BeeArtwork kind="bee" /></span>
+                  : practice.audience === "kids" ? <span className="kids-card-art"><FlowerCandleStill kind="flower" /><FlowerCandleStill kind="candle" /></span>
+                    : <CategoryIcon category={practice.icon} />}
               <span>
                 <strong><CompactLabel>{t(practice.name)}</CompactLabel></strong>
                 <span>{t(practice.short)}</span>

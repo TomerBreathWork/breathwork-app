@@ -1,9 +1,11 @@
-# Magic Balloon timing and visual checkpoint
+# Magic Balloon reconstruction and release notes
 
-The standalone prototype uses the approved Stage 2 V2 layers and the
-gentle transitions approved on 2026-12-02.
+Magic Balloon is available in Kids in Hebrew, English, and Japanese. The
+application uses the approved Stage 2 V2 artwork and the approved Stage 4
+integration and layout refinements. The standalone Python renderer preserves
+the earlier visual checkpoint.
 
-## Render the approved silent preview
+## Render the earlier silent prototype
 
 Use Python 3 with Pillow, FFmpeg with libx264, and the DejaVu fonts from
 `/usr/share/fonts/truetype/dejavu`.
@@ -26,6 +28,10 @@ numbers. The transitions count toward elapsed session time. As in Breath
 Flow, the session ends at the first complete cycle at or after the
 selected duration. The default cycle lasts 9 seconds, so the one-minute
 setting completes at 1:03. The renderer shows the opening sequence.
+The application keeps the Magic Balloon profile separate from adult settings
+and from the other Kids profiles. Parent guidance is collapsed by default.
+The introduction and settings share a scroll area between Back and Start.
+The Kids library shows the approved localized descriptions and thumbnail.
 
 ## Layers and reconstruction
 
@@ -55,19 +61,36 @@ linearly from empty to full during inhale and falls linearly during exhale.
 The balloon starts at 27% scale and reaches 49%, 73%, and 100% after successive
 exhales. Between inflations it keeps its size. Each transition preserves
 the finished phase's water level and balloon size. The release begins at
-the start of the fourth inhale and eases back to 27%. The boy and opening
-stay fixed. The next exhale begins a new three-inflation sequence.
+the start of the fourth inhale and eases back to 27% over the shorter of
+three seconds and the selected inhale duration. The boy, hands, and balloon
+opening stay fixed. The balloon stays at its released size until the next
+exhale, which begins a new three-inflation sequence. The app's
+`magicBalloonReleaseSeconds` in `src/magic-balloon.ts` sets the target.
+The archived standalone renderer retains its earlier 1.6-second release.
 
-## Provisional sound and release timing
+## Narration, breathing sounds, and offline
 
-Option A is the selected release policy. Use the Balloon Empty sound alone
-on the release inhale. A nose cue is planned for ordinary inhales and an
-inflation cue for exhales. The current recordings are provisional pending
-possible longer versions. Keep audio phase-aligned, with gentle fades
-where needed and silence during the transitions.
+The original Hebrew introduction recording by Mia plays on the first Hebrew
+visit when voice guidance is enabled. Pause, Resume, Skip, and Replay use the
+shared narration controller. Magic Balloon stores its own narration preference.
+English and Japanese introductions are text-only. Preparation and breathing
+cues start separately from narration. The production service worker precaches
+the artwork, all three breathing cues, and narration for offline use.
 
-The current visual release duration is 1.6 seconds, set by `RELEASE_SECONDS`
-in the renderer. It can be retuned for the final release recording and
-is capped at the selected inhale duration. Audio integration and narration
-are pending. The review MP4s, recordings, and original source archives are
-stored separately.
+The initial public release uses the original recordings as provided. A
+nose cue plays on ordinary inhales and the balloon inflation cue plays on
+exhales. Option A plays only the Balloon Empty recording on the release
+inhale. Cues are phase-aligned, with gentle fades where needed and silence
+during transitions.
+
+## Future audio update
+
+Longer nose inhalation, balloon inflation, and balloon deflation recordings
+may be provided separately. The current Balloon Empty recording lasts about
+1.64 seconds. The difference between its length and the visual release is
+approved for this release. The audio policy and recording URLs are isolated
+in `src/magic-balloon-audio.ts` so replacement and final synchronization can
+be handled in a future update.
+
+Review MP4s and source archives are stored separately. See the
+[regression baseline](baseline.md) for known issues outside this release.

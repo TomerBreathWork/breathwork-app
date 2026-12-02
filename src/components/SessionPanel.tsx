@@ -19,6 +19,7 @@ interface Props {
   remaining: number;
   preparing: boolean;
   preparationProgress?: number;
+  quietTransition?: boolean;
   language: Language;
   routes: { inhale: BreathingRoute; exhale: BreathingRoute };
   restart: () => void;
@@ -37,6 +38,7 @@ export function SessionPanel({
   remaining,
   preparing,
   preparationProgress,
+  quietTransition = false,
   language,
   routes,
   restart,
@@ -64,6 +66,7 @@ export function SessionPanel({
             preparationProgress={preparationProgress}
             language={language}
             routes={routes}
+            quietTransition={quietTransition}
           />}
           <button
             className="practice-mute"
@@ -76,7 +79,7 @@ export function SessionPanel({
           </button>
         </div>
         <p className="phase-guidance">
-          {t(
+          {quietTransition && status === "running" ? "" : t(
             status === "completed"
               ? "completeMessage"
               : status === "paused"

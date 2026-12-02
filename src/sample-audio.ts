@@ -2,6 +2,7 @@ import { phaseAt, phaseMilliseconds, validRhythm, type Rhythm } from "./engine.t
 import { phaseRoles, type SoundSet } from "./audio-types.ts";
 import { calibratedSampleGain, samplePeakEnvelope, SAMPLE_OUTPUT_PEAK } from "./sample-level.ts";
 
+interface CueLimit { phaseEnd: number; gain: number }
 interface Voice {
   source: AudioBufferSourceNode;
   gain: GainNode;
@@ -10,8 +11,9 @@ interface Voice {
   start: number;
   offset: number;
   end: number;
+  limit?: CueLimit;
 }
-interface PausedVoice { buffer: AudioBuffer; key: string; offset: number }
+interface PausedVoice { buffer: AudioBuffer; key: string; offset: number; limit?: CueLimit }
 interface Timeline {
   set: SoundSet;
   rhythm: Rhythm;
@@ -68,7 +70,8 @@ export class SampleAudio {
     let context: AudioContext;
     try { context = this.ensureContext(); }
     catch { this.loadState = "unavailable"; return; }
-    await Promise.all([...new Set(Object.values(set.recordings).filter((url): url is string => Boolean(url)))].map(url => {
+    const sources = set.phaseCues?.sources ?? phaseRoles.map(role => set.recordings[role]);
+    await Promise.all([...new Set(sources.filter((url): url is string => Boolean(url)))].map(url => {
       if (this.buffers.has(url)) return;
       let pending = this.loading.get(url);
       if (!pending) {
@@ -78,7 +81,7 @@ export class SampleAudio {
             if (!response.ok) throw new Error("Recording unavailable");
             const buffer = await context.decodeAudioData(await response.arrayBuffer());
             this.buffers.set(url, buffer);
-            this.envelopes.set(url, samplePeakEnvelope(buffer));
+            if (!set.phaseCues) this.envelopes.set(url, samplePeakEnvelope(buffer));
             this.calibration = undefined;
           } catch { /* Keep available samples; never substitute synthesized notes. */ }
         })().finally(() => this.loading.delete(url));
@@ -86,14 +89,11 @@ export class SampleAudio {
       }
       return pending;
     }));
-    const loaded = phaseRoles.filter(role => {
-      const url = set.recordings[role];
-      return url && this.buffers.has(url);
-    }).length;
-    this.loadState = loaded === 4 ? "recorded" : loaded ? "partial" : "unavailable";
+    const loaded = sources.filter(url => url && this.buffers.has(url)).length;
+    this.loadState = loaded === sources.length ? "recorded" : loaded ? "partial" : "unavailable";
     // Analysis is silent and normally completed on Settings/before preparation
     // ends. Do not apply gain here: preparing cannot change active voice levels.
-    if (rhythm && validRhythm(rhythm)) this.levelFor(set, rhythm);
+    if (!set.phaseCues && rhythm && validRhythm(rhythm)) this.levelFor(set, rhythm);
   }
   private levelFor(set: SoundSet, rhythm: Rhythm) {
     const urls = phaseRoles.map(role => set.recordings[role] ?? "");
@@ -132,29 +132,42 @@ export class SampleAudio {
   private elapsed() {
     return this.timeline ? Math.max(0, performance.now() - this.timeline.wallOrigin) : 0;
   }
-  private play(buffer: AudioBuffer, key: string | null, requestedAt: number, offset = 0, resuming = false) {
+  private play(buffer: AudioBuffer, key: string | null, requestedAt: number, offset = 0, resuming = false, limit?: CueLimit) {
     const c = this.context;
     if (!c || !this.master || c.state !== "running" || this.muted || offset >= buffer.duration) return;
+    // One rendering quantum of lead avoids accidentally scheduling in the past.
+    const at = Math.max(requestedAt, c.currentTime + ("baseLatency" in c ? 128 / c.sampleRate : 0), this.releaseUntil);
+    const remaining = buffer.duration - offset;
+    const duration = limit && this.timeline
+      ? Math.min(remaining, this.timeline.audioOrigin + limit.phaseEnd / 1000 - at)
+      : remaining;
+    if (duration <= 0) return;
     const gain = c.createGain();
     const source = c.createBufferSource();
     source.buffer = buffer;
     source.loop = false;
     source.connect(gain); gain.connect(this.master);
-    // One rendering quantum of lead avoids accidentally scheduling in the past.
-    const at = Math.max(requestedAt, c.currentTime + ("baseLatency" in c ? 128 / c.sampleRate : 0), this.releaseUntil);
     gain.gain.value = resuming ? 0 : 1;
-    if (resuming) {
+    if (limit) {
+      // Keep the approved attacks and levels. Fade either to the natural end
+      // or before the end of the active phase, including after a resume.
+      const attack = Math.min(resuming ? 0.004 : 0.012, duration / 2);
+      const tail = Math.min(duration < remaining ? 0.15 : 0.03, duration / 2);
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(limit.gain, at + attack);
+      gain.gain.setValueAtTime(limit.gain, at + duration - tail);
+      gain.gain.linearRampToValueAtTime(0, at + duration);
+    } else if (resuming) {
       gain.gain.setValueAtTime(0, at);
       gain.gain.linearRampToValueAtTime(1, at + Math.min(0.004, buffer.duration - offset));
     }
-    const voice: Voice = { source, gain, buffer, key, start: at, offset, end: at + buffer.duration - offset };
+    const voice: Voice = { source, gain, buffer, key, start: at, offset, end: at + duration, limit };
     this.voices.add(voice);
     source.onended = () => {
       source.disconnect(); gain.disconnect(); this.voices.delete(voice);
     };
-    // Play the entire recording, including its quiet tail: all assigned MP3s
-    // decode to eight seconds. Nothing here depends on the phase duration.
-    source.start(at, offset); // No loop, stretch, phase gate or scheduled stop.
+    if (limit) source.start(at, offset, duration);
+    else source.start(at, offset); // Preserve complete tails for the existing bowls.
   }
   private release(voice: Voice) {
     const c = this.context;
@@ -191,10 +204,13 @@ export class SampleAudio {
       if (suppressed && start > now) break;
       if (!this.seen.has(phase.key)) {
         this.seen.add(phase.key);
-        const url = timeline.set.recordings[phaseRoles[phase.index]];
+        const policy = timeline.set.phaseCues;
+        const cue = policy?.at(phase);
+        const url = policy ? cue?.url : timeline.set.recordings[phaseRoles[phase.index]];
         const buffer = url ? this.buffers.get(url) : undefined;
         if (buffer && start >= now - 250)
-          this.play(buffer, phase.key, timeline.audioOrigin + start / 1000);
+          this.play(buffer, phase.key, timeline.audioOrigin + start / 1000, 0, false,
+            cue && { phaseEnd: Math.min(boundary, timeline.end), gain: cue.gain });
       }
       timeline.cursor = boundary;
     }
@@ -205,14 +221,14 @@ export class SampleAudio {
     for (const voice of this.voices) if (voice.key === null) this.release(voice);
     // Set once for this complete rhythm, before any source starts. Neither phase
     // transitions nor the live voice count ever alter this fixed mix level.
-    this.mix!.gain.value = this.levelFor(set, rhythm);
+    this.mix!.gain.value = set.phaseCues ? 1 : this.levelFor(set, rhythm);
     this.timeline = {
       set, rhythm: [...rhythm], end: endMs, cursor: elapsedMs,
       wallOrigin: performance.now() - elapsedMs,
       audioOrigin: this.context.currentTime - elapsedMs / 1000,
     };
     if (!this.muted) for (const voice of this.paused)
-      this.play(voice.buffer, voice.key, this.context.currentTime, voice.offset, true);
+      this.play(voice.buffer, voice.key, this.context.currentTime, voice.offset, true, voice.limit);
     this.paused = [];
     this.timer = setInterval(this.pump, 25);
     this.pump();
@@ -229,7 +245,7 @@ export class SampleAudio {
       if (voice.key) {
         if (voice.start > c.currentTime) this.seen.delete(voice.key);
         else if (!this.muted && voice.end > c.currentTime)
-          this.paused.push({ buffer: voice.buffer, key: voice.key, offset: voice.offset + c.currentTime - voice.start });
+          this.paused.push({ buffer: voice.buffer, key: voice.key, offset: voice.offset + c.currentTime - voice.start, limit: voice.limit });
       }
       this.release(voice);
     }

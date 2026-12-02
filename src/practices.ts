@@ -1,9 +1,10 @@
+import { magicBalloonRhythm } from "./magic-balloon.ts";
 import { flowerCandleRhythm } from "./flower-candle.ts";
 import type { Rhythm } from "./engine.ts";
 import type { TranslationKey } from "./i18n";
 export type Category = "calm" | "energy" | "focus";
 export type BreathingRoute = "nose" | "mouth";
-export type PracticeId = "coherent" | "box" | "equal" | "extended" | "478" | "flower-candle" | "bee-breathing";
+export type PracticeId = "coherent" | "box" | "equal" | "extended" | "478" | "flower-candle" | "bee-breathing" | "magic-balloon";
 export type LibraryFilter = Category | "all" | "kids";
 export interface Practice {
   audience?: "kids";
@@ -113,6 +114,12 @@ export const kidsPractices: Practice[] = [{
   id:"bee-breathing",audience:"kids",presentation:"illustrated",defaultMinutes:1,
   name:"beeTitle",short:"beeSubtitle",explanation:"beeIntro",benefit:"kidsPacingComfort",useCases:"beeParentBody",
   categories:[],icon:"calm",rhythm:[3,0,5,0],customization:"phases",routes:nasal,preset:"custom",
+},{
+  id: "magic-balloon", audience: "kids", presentation: "illustrated", defaultMinutes: 1,
+  name: "magicBalloonTitle", short: "magicBalloonShort", explanation: "magicBalloonParentsBody",
+  benefit: "magicBalloonComfort", useCases: "magicBalloonParentsSettings",
+  categories: [], icon: "calm", rhythm: magicBalloonRhythm(), customization: "phases",
+  routes: { inhale: "nose", exhale: "mouth" }, preset: "custom",
 }];
 export const libraryPractices = [...practices, ...kidsPractices];
 export const practicesForFilter = (filter: LibraryFilter) => filter === "kids" ? kidsPractices

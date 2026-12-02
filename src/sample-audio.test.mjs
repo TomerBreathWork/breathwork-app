@@ -22,7 +22,7 @@ class Source {
   stops = []; loop = true;
   connect(node) { this.gain = node; }
   disconnect() { this.disconnected = true; }
-  start(at, offset) { this.at = at; this.offset = offset; }
+  start(at, offset, duration) { this.at = at; this.offset = offset; this.duration = duration; }
   stop(at) { this.stops.push(at); }
 }
 class Context {
@@ -48,7 +48,7 @@ async function setup(t, { duration = 8, fail = [], prepared = true } = {}) {
   t.mock.timers.enable({ apis: ['setInterval'] });
   const audio = new SampleAudio(); await audio.unlock(); if (prepared) await audio.prepare(set);
   const ended = () => {
-    for (const source of context.sources) if (!source.ended && context.currentTime >= Math.min(source.at + source.buffer.duration - source.offset, source.stops.at(-1) ?? Infinity)) {
+    for (const source of context.sources) if (!source.ended && context.currentTime >= Math.min(source.at + (source.duration ?? source.buffer.duration - source.offset), source.stops.at(-1) ?? Infinity)) {
       source.ended = true; source.onended?.();
     }
   };
@@ -254,4 +254,38 @@ test('the master has unity gain by default; explicit volume and mute remain inde
   const returning = new SampleAudio(); returning.setVolume(.75); await returning.unlock();
   assert.equal(c.gains[3].gain.value, .75);
   returning.stop();
+});
+
+test('Magic Balloon clips and fades cues at each phase boundary, including after resume', async t => {
+  const { magicBalloonSoundSet } = await import('./magic-balloon-audio.ts');
+  const balloon = magicBalloonSoundSet(set);
+  const { audio, context, advance } = await setup(t, { prepared: false });
+  await audio.prepare(balloon);
+  assert.equal(audio.recordingStatus, 'recorded');
+  const rhythm = [3, .5, 5, .5];
+  audio.run(balloon, rhythm, 0, 63000);
+  const [inhale] = context.sources;
+  assert.equal(inhale.duration, 3);
+  assert.deepEqual(inhale.gain.gain.events.at(-1), ['ramp', 0, 3]);
+  advance(1);
+  audio.pause();
+  advance(10);
+  audio.run(balloon, rhythm, 1000, 63000);
+  const resumed = context.sources.at(-1);
+  assert.equal(resumed.offset, 1);
+  assert.equal(resumed.duration, 2);
+  assert.deepEqual(resumed.gain.gain.events.at(-1), ['ramp', 0, 12]);
+  advance(12.1);
+  assert.equal(context.sources.length, 2);
+  advance(12.4);
+  const inflate = context.sources.at(-1);
+  assert.equal(inflate.at, 12.5);
+  assert.equal(inflate.duration, 5);
+  assert(decodeURIComponent(inflate.buffer.name).includes('baloon long'));
+  advance(35.9);
+  const release = context.sources.at(-1);
+  assert.equal(release.at, 36);
+  assert.equal(release.duration, 3);
+  assert(decodeURIComponent(release.buffer.name).includes('baloon empty'));
+  assert.deepEqual(release.gain.gain.events.at(-1), ['ramp', 0, 39]);
 });

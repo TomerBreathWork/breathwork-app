@@ -29,7 +29,7 @@ for(const [language,t] of Object.entries(locales))for(const [width,height]of[[32
   const filters=page.locator('.category-filters button');await expect(filters).toHaveCount(4);
   await expect(filters).toHaveText([t.allPractices,t.categoryCalm,t.categoryFocus,t.categoryKids]);
   for(const filter of await filters.all()){const b=await filter.boundingBox();expect(b!.height).toBeGreaterThanOrEqual(44);expect(await filter.evaluate(n=>n.scrollWidth-n.clientWidth)).toBeLessThanOrEqual(1);}
-  await expect(page.locator('.practice-card')).toHaveCount(7);await expect(page.locator('.kids-group-title')).toHaveText(t.categoryKids);
+  await expect(page.locator('.practice-card')).toHaveCount(8);await expect(page.locator('.kids-group-title')).toHaveText(t.categoryKids);
   await page.getByRole('button',{name:t.categoryCalm,exact:true}).click();await expect(page.getByRole('button',{name:t.categoryCalm,exact:true})).toBeFocused();await expect(page.locator('.practice-card')).toHaveCount(3);await expect(page.locator('[data-practice="box"]')).toHaveCount(0);
   await page.getByRole('button',{name:t.categoryFocus,exact:true}).click();await expect(page.locator('.practice-card')).toHaveCount(3);await expect(page.locator('[data-practice="flower-candle"]')).toHaveCount(0);
   await details(page,language);await expect(page.locator('.kids-steps')).toContainText(t.kidsStep1Body);await expect(page.locator('.kids-steps')).toContainText(t.kidsStep2Body);

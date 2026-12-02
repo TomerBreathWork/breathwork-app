@@ -236,5 +236,14 @@
   "beeInhaleHint": "鼻からやさしく息を吸います",
   "beeExhaleHint": "鼻から息を吐き、やさしくハミングします",
   "kidsDizzinessComfort": "めまいや不快感があれば練習をやめ、普段の呼吸に戻りましょう。",
-  "beeHumCue": "んー"
+  "beeHumCue": "んー",
+  "magicBalloonTitle": "魔法の風船",
+  "magicBalloonShort": "遊びながら、やさしく息を長く吐く練習",
+  "magicBalloonParentsTitle": "保護者の方へ",
+  "magicBalloonParentsBody": "遊びや想像力を通して、息を吐く時間をゆるやかに延ばし、呼吸のリズムを感じながら、心と体を整える練習です。",
+  "magicBalloonParentsSettings": "始める前に、鼻から吸う時間と口から吐く時間を、お子さまの心地よいリズムに合わせましょう。無理をしたり、カウントの最後まで続けたりする必要はありません。",
+  "magicBalloonComfort": "風船は呼吸に合わせてふくらみます。がんばってふくらませる必要はありません。",
+  "magicBalloonChildrenTitle": "お子さまへ",
+  "magicBalloonChildrenBody": "いっしょに大きなカラフルな風船をふくらませよう！息を吐くたびに、風船が少しずつ大きくなるよ。3回息を吐いたら、空気をそっと抜いて、また始めようね。",
+  "magicBalloonExhaleTime": "吐く時間"
 }

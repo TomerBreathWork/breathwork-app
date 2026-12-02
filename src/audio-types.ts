@@ -5,6 +5,10 @@ export interface SoundSet {
  name: string;
  recordings: Record<PhaseRole, string | null>;
  frequencies: Record<PhaseRole, number>;
+ phaseCues?: {
+  sources: readonly string[];
+  at(phase: { index: number; key: string }): { url: string; gain: number } | undefined;
+ };
 }
 
 export type AudioMode = 'synthesized' | 'recorded';

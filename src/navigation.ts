@@ -1,5 +1,6 @@
 import { getPractice, type PracticeId, type LibraryFilter } from "./practices.ts";
 import { validConfiguredRhythm } from "./duration-controls.ts";
+import { normalizeMagicBalloonSettings } from "./magic-balloon-settings.ts";
 import { normalizeBeeSettings } from "./bee-settings.ts";
 import { normalizeKidsSettings } from "./kids-settings.ts";
 import type { Rhythm } from "./engine.ts";
@@ -39,6 +40,9 @@ export function readSetupScreen(value: unknown): SetupScreen | undefined {
 }
 export function readDraft(value: unknown): NavigationDraft | undefined {
   const d = value as NavigationDraft | undefined;
+  if (d?.practiceId === "magic-balloon") return {
+    preset: "custom", practiceId: "magic-balloon", ...normalizeMagicBalloonSettings(d),
+  };
   if (d?.practiceId === "bee-breathing") return {
     preset:"custom",practiceId:"bee-breathing",...normalizeBeeSettings(d),
   };

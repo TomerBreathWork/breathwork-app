@@ -5,10 +5,13 @@ import { phaseAt, finishAt, type Rhythm } from "./engine";
 import { validConfiguredRhythm } from "./duration-controls";
 import { SampleAudio } from "./sample-audio";
 import { soundSets } from "./media";
+import { magicBalloonSoundSet } from "./magic-balloon-audio";
 import type { Settings } from "./settings";
 import type { TranslationKey } from "./i18n";
 import { analytics, type PracticeAnalytics } from "./analytics";
 export type SessionStatus = "idle" | "running" | "paused" | "completed";
+const balloonSounds = magicBalloonSoundSet(soundSets[0]);
+const soundsFor = (practiceId: string) => practiceId === "magic-balloon" ? balloonSounds : soundSets[0];
 export function useBreathingSession(settings: Settings, language = "en") {
   const [status, setStatus] = useState<SessionStatus>("idle"),
     [elapsed, setElapsed] = useState(0);
@@ -25,6 +28,7 @@ export function useBreathingSession(settings: Settings, language = "en") {
     end: number;
   } | null>(null);
   const rhythm = configuration?.rhythm ?? settings.rhythm;
+  const sounds = soundsFor(settings.practiceId);
   const preparation = useRef(false);
   const allowCompletedTails = useRef(false);
   const metrics = useRef<PracticeAnalytics | undefined>(undefined);
@@ -110,13 +114,13 @@ export function useBreathingSession(settings: Settings, language = "en") {
     // happens on user input; loading never stretches the preparation countdown.
     let cancelled = false;
     setPreloading(true);
-    void audio.current.warmup(soundSets[0], settings.rhythm).finally(() => {
+    void audio.current.warmup(sounds, settings.rhythm).finally(() => {
       if (!cancelled) setPreloading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [settings.sound, settings.rhythm, status]);
+  }, [settings.sound, settings.rhythm, sounds, status]);
   useEffect(() => {
     // Keep shared preferences intact; only Bee bowl cues use a gentler mix.
     audio.current.setVolume(settings.volume * (settings.practiceId === "bee-breathing" ? 0.7 : 1));
@@ -127,7 +131,7 @@ export function useBreathingSession(settings: Settings, language = "en") {
   useEffect(() => {
     if (inPreparation) return;
     if (status === "running" && ready)
-      audio.current.run(soundSets[0], rhythm, currentElapsed(), end);
+      audio.current.run(sounds, rhythm, currentElapsed(), end);
     else if (status === "paused") audio.current.pause();
     else if (status === "completed") audio.current.finish();
     else if (status === "idle" && !allowCompletedTails.current) audio.current.stop();
@@ -152,7 +156,7 @@ export function useBreathingSession(settings: Settings, language = "en") {
   );
   async function prepare(): Promise<TranslationKey> {
     await audio.current.unlock();
-    await audio.current.prepare(soundSets[0], current.current.settings.rhythm);
+    await audio.current.prepare(soundsFor(current.current.settings.practiceId), current.current.settings.rhythm);
     const state = audio.current.recordingStatus;
     return state === "recorded"
       ? "audioRecorded"
@@ -251,7 +255,7 @@ export function useBreathingSession(settings: Settings, language = "en") {
     setPreparing(false);
     setReady(true);
     if (current.current.settings.sound !== "silent")
-      audio.current.preview(soundSets[0]);
+      audio.current.preview(soundsFor(current.current.settings.practiceId));
   }
   async function changeSound(mode: string) {
     audio.current.setMuted(muted || mode === "silent");
@@ -262,7 +266,7 @@ export function useBreathingSession(settings: Settings, language = "en") {
     setAudioStatus(message);
     setReady(true);
     if (current.current.status === "running" && !preparation.current)
-      audio.current.run(soundSets[0], rhythm, currentElapsed(), endRef.current);
+      audio.current.run(soundsFor(current.current.settings.practiceId), rhythm, currentElapsed(), endRef.current);
   }
   function changeMuted(value: boolean) {
     setMuted(value);
@@ -271,7 +275,7 @@ export function useBreathingSession(settings: Settings, language = "en") {
     if (!value) void audio.current.unlock().then(() => {
       if (ticket !== operation.current) return;
       if (current.current.status === "running" && !preparation.current && ready)
-        audio.current.run(soundSets[0], rhythm, currentElapsed(), endRef.current);
+        audio.current.run(soundsFor(current.current.settings.practiceId), rhythm, currentElapsed(), endRef.current);
     });
   }
 

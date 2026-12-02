@@ -236,5 +236,14 @@
   "beeInhaleHint": "שואפים בעדינות דרך האף",
   "beeExhaleHint": "נושפים דרך האף ומזמזמים ברכות",
   "kidsDizzinessComfort": "אם מרגישים סחרחורת או אי־נוחות, מפסיקים וחוזרים לנשימה רגילה.",
-  "beeHumCue": "ממממ"
+  "beeHumCue": "ממממ",
+  "magicBalloonTitle": "הבלון הקסום",
+  "magicBalloonShort": "נשיפה ארוכה ועדינה דרך משחק ודמיון",
+  "magicBalloonParentsTitle": "להורים",
+  "magicBalloonParentsBody": "התרגול מזמין את הילד להאריך בעדינות את הנשיפה, להקשיב לקצב הנשימה ולתרגל ויסות דרך משחק ודמיון.",
+  "magicBalloonParentsSettings": "לפני שמתחילים, התאימו את משך השאיפה דרך האף והנשיפה דרך הפה לקצב הנוח לילד. אין צורך להתאמץ או להגיע לסוף הספירה.",
+  "magicBalloonComfort": "הבלון מלווה את הנשימה – לא צריך להתאמץ כדי למלא אותו.",
+  "magicBalloonChildrenTitle": "לילדים",
+  "magicBalloonChildrenBody": "בואו נמלא יחד בלון גדול וצבעוני! בכל נשיפה הבלון יתנפח עוד קצת. אחרי שלוש נשיפות ניתן לו להתרוקן בעדינות ונתחיל שוב.",
+  "magicBalloonExhaleTime": "משך הנשיפה"
 }

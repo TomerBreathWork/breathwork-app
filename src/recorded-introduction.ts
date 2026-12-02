@@ -70,6 +70,10 @@ export class RecordedIntroduction {
     if(!this.recording || !this.value.enabled || this.value.acknowledged){this.handoff();return;}
     this.play(true);
   };
+  playOnFirstVisit=()=>{
+    if (!this.handedOff && this.recording && this.value.enabled &&
+        !this.value.acknowledged && this.value.status === 'idle') this.play(false);
+  };
   replay=()=>{if(!this.handedOff && this.recording && !['loading','playing','paused'].includes(this.value.status))this.play(false);};
   private play(continuesToPractice:boolean) {
     this.stopAudio();this.handedOff=false;this.actions.busy(true);this.actions.unlock();

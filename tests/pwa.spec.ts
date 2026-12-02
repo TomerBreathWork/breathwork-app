@@ -358,7 +358,7 @@ test("offline reload retains settings, all photographs, decoded recordings and a
   );
   await page.getByRole("button", { name: ja.stop, exact: true }).click();
   await page.locator('[data-home-choice="explore"]').click();
-  await expect(page.locator(".practice-card")).toHaveCount(7);
+  await expect(page.locator(".practice-card")).toHaveCount(8);
   await page.locator('[data-practice="equal"]').click();
   await expect(page.locator(".details-body")).toContainText(
     ja.equalExplanation,
