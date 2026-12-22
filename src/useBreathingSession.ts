@@ -147,6 +147,24 @@ export function useBreathingSession(settings: Settings, language = "en") {
     document.addEventListener("visibilitychange", hide);
     return () => document.removeEventListener("visibilitychange", hide);
   }, []);
+  useEffect(() => {
+    if (status !== "running" || document.hidden || !navigator.wakeLock) return;
+
+    let cancelled = false;
+    let lock: WakeLockSentinel | undefined;
+    void navigator.wakeLock.request("screen").then((sentinel) => {
+      // A pending request can resolve after Pause, Stop or a tab switch.
+      if (cancelled || document.hidden) return sentinel.release();
+      lock = sentinel;
+    }).catch(() => {
+      // A device can deny Wake Lock, for example in low-power mode.
+    });
+
+    return () => {
+      cancelled = true;
+      if (lock && !lock.released) void lock.release().catch(() => {});
+    };
+  }, [status]);
   useEffect(
     () => () => {
       operation.current++;
