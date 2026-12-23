@@ -67,8 +67,8 @@ const prototype = import.meta.env.DEV && new URLSearchParams(location.search).ge
 
 function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [helpView, setHelpView] = useState<boolean | AppDocumentId>(() =>
-    !kidsDocument && location.hash === "#accessibility" ? "accessibility" : false);
+  const [helpView, setHelpView] = useState<"help" | "consent" | AppDocumentId | null>(() =>
+    !kidsDocument && location.hash === "#accessibility" ? "accessibility" : null);
   const [kidsWelcomeRead, setKidsWelcomeRead] = useState(hasReadKidsWelcome);
   const [narrationBusy,setNarrationBusy]=useState(false);
   const [adultSettings, setAdultSettings] = useState<Settings>(loadSettings);
@@ -305,7 +305,7 @@ function App() {
     : kidsSelected === "bee-breathing" ? BeeSession : FlowerCandleSession;
   function closeHelp() {
     if (location.hash === "#accessibility") history.replaceState(history.state, "", location.pathname + location.search);
-    setHelpView(false);
+    setHelpView(null);
   }
   return (
     <div
@@ -325,8 +325,10 @@ function App() {
       <div className="scene-overlay" />
       <AnalyticsConsent t={t} active={active || narrationBusy} onVisibility={setPrivacyOpen}
         kidsAnalyticsNotice={kidsAnalyticsNotice}
-        onOpenPrivacy={() => setHelpView("privacy")} />
-      {helpView && <HelpDialog t={t} documents={documents} initialDocument={helpView === true ? undefined : helpView} onClose={closeHelp} />}
+        onOpenPrivacy={() => setHelpView("consent")} />
+      {helpView && <HelpDialog t={t} documents={documents}
+        initialDocument={helpView === "consent" ? "privacy" : helpView === "help" ? undefined : helpView}
+        fromConsent={helpView === "consent"} onClose={closeHelp} />}
       {showKidsWelcome && <KidsWelcomeDialog t={t} accept={acceptKidsWelcome} back={closeKidsWelcome} />}
       <InstallInvitation t={t} home={!active && navigation.screen.name === "home"} privacyOpen={privacyOpen} />
       {navigation.exitPending && <SessionExitDialog t={t} stay={navigation.stay} end={navigation.endSession} settling={navigation.settling} />}
@@ -388,7 +390,7 @@ function App() {
             valid={valid}
             preparing={session.preparing}
             explore={() => navigation.open({ name: "library" })}
-            onHelp={() => setHelpView(true)}
+            onHelp={() => setHelpView("help")}
             start={() => void start()}
           />
         ) : kidsSelected ? (

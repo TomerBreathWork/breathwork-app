@@ -11,7 +11,7 @@ import { kidsWelcomeKey } from "../src/kids-welcome";
 
 const production = process.env.PLAYWRIGHT_TEST_PRODUCTION === "1";
 const supplied = { en: enContent, he: heContent, ja: jaContent };
-test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 320, height: 568 } });
+test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 320, height: 568 }, hasTouch: true });
 
 for (const [language, t] of Object.entries({ en, he, ja })) {
   test(`${language}: Kids welcome gates the category and direct card, restores focus, and persists locally`, async ({ page }) => {
@@ -26,6 +26,7 @@ for (const [language, t] of Object.entries({ en, he, ja })) {
     await expect(dialog.getByText(t.kidsWelcomeParent)).toBeVisible();
     const back = dialog.getByRole("button", { name: t.goBack, exact: true });
     await back.focus();
+    await expect(back).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Shift+Tab");
     await expect(dialog.getByRole("button", { name: t.kidsWelcomeAccept })).toBeFocused();
     await page.keyboard.press("Tab");
@@ -35,8 +36,12 @@ for (const [language, t] of Object.entries({ en, he, ja })) {
     await expect(page.locator(".discovery-heading h2")).toBeFocused();
     await expect(category).toHaveAttribute("aria-pressed", "false");
     expect(await page.evaluate(key => localStorage.getItem(key), kidsWelcomeKey)).toBeNull();
-    await page.locator('[data-practice="magic-balloon"]').click();
+    await page.locator('[data-practice="magic-balloon"]').tap();
     await expect(dialog).toBeVisible();
+    const title = dialog.getByRole("heading", { name: t.kidsWelcomeTitle, exact: true });
+    await expect(title).toBeFocused();
+    await expect(title).toHaveCSS("outline-style", "none");
+    await expect(title).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".kids-details")).toHaveCount(0);
     await dialog.getByRole("button", { name: t.kidsWelcomeAccept }).press("Space");
     await expect(page.locator(".kids-details")).toBeVisible();
@@ -68,15 +73,45 @@ for (const [language, t] of Object.entries({ en, he, ja })) {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toHaveCount(1);
     await expect(dialog.getByRole("heading", { name: t.privacyDocument, exact: true })).toBeFocused();
-    await dialog.getByRole("button", { name: t.backToHelp }).click();
-    await expect(dialog.locator(".help-header h2")).toBeFocused();
-    await expect(dialog.getByRole("heading", { name: t.appDocuments })).toBeAttached();
+    await dialog.getByRole("button", { name: t.backToConsent, exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(privacy).toBeFocused();
+    await expect(notice).toBeVisible();
+    const help = page.getByRole("button", { name: t.howToUse, exact: true });
+    await privacy.press("Enter");
+    await dialog.getByRole("button", { name: t.close, exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(help).toBeFocused();
+    await expect(notice).toBeVisible();
+    expect(await page.evaluate(key => localStorage.getItem(key), ANALYTICS_CONSENT_KEY)).toBeNull();
+    expect(measurement).toEqual([]);
+    await page.locator(".analytics-close").click();
+    await help.press("Enter");
+    await expect(dialog.getByRole("heading", { name: t.helpTitle, exact: true })).toBeVisible();
+    const body = dialog.locator(".help-body");
+    const footer = dialog.getByRole("navigation", { name: t.appDocuments, exact: true });
+    await expect(footer.getByRole("button")).toHaveCount(3);
+    await expect(body.locator("[data-document]")).toHaveCount(0);
+    for (const link of await footer.getByRole("button").all()) await expect(link).toBeInViewport({ ratio: 1 });
     await page.evaluate(() => { document.documentElement.style.fontSize = "32px"; });
+    await expect(footer).toBeInViewport({ ratio: 1 });
+    expect((await body.boundingBox())?.height).toBeGreaterThan(120);
+    const footerBounds = await footer.boundingBox();
+    const helpHeader = dialog.locator(".help-header");
+    const helpHeaderBounds = await helpHeader.boundingBox();
+    await body.press("End");
+    await expect(body.getByText(t.helpContactBody, { exact: true })).toBeInViewport();
+    expect(await footer.boundingBox()).toEqual(footerBounds);
+    expect(await helpHeader.boundingBox()).toEqual(helpHeaderBounds);
+    const helpScroll = await body.evaluate(element => element.scrollTop);
+    expect(helpScroll).toBeGreaterThan(0);
     for (const id of ["privacy", "terms", "accessibility"] as const) {
       const source = copy[id];
-      const link = dialog.locator(`[data-document="${id}"]`);
+      const link = footer.locator(`[data-document="${id}"]`);
       await link.press("Enter");
       await expect(dialog.getByRole("heading", { name: source.title, exact: true })).toBeFocused();
+      await expect(footer).toHaveCount(0);
+      expect(await body.evaluate(element => element.scrollTop)).toBe(0);
       const article = dialog.locator(`article[data-document-id="${id}"]`);
       await expect(article).toHaveAttribute("dir", copy.direction);
       await expect(article).toHaveAttribute("lang", language);
@@ -88,9 +123,16 @@ for (const [language, t] of Object.entries({ en, he, ja })) {
         .format(new Date(publicationDate)));
       await expect(article).not.toContainText("{{PUBLICATION_DATE}}");
       expect(await dialog.locator(".help-body").evaluate(body => body.scrollWidth <= body.clientWidth + 1)).toBe(true);
-      const body = dialog.locator(".help-body");
+      const back = helpHeader.getByRole("button", { name: t.backToHelp, exact: true });
+      const close = helpHeader.getByRole("button", { name: t.close, exact: true });
+      const headerBounds = await helpHeader.boundingBox();
+      await expect(back.locator("svg")).toHaveCSS("transform",
+        language === "he" ? "matrix(0, -1, 1, 0, 0, 0)" : "matrix(0, 1, -1, 0, 0, 0)");
       await body.press("End");
       await expect.poll(() => body.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+      expect(await helpHeader.boundingBox()).toEqual(headerBounds);
+      await expect(back).toBeInViewport({ ratio: 1 });
+      await expect(close).toBeInViewport({ ratio: 1 });
       const contact = article.locator("a[href^='tel:']");
       await expect(contact).toBeInViewport();
       await expect(article.locator("a[href^='mailto:']")).toHaveCount(1);
@@ -98,28 +140,21 @@ for (const [language, t] of Object.entries({ en, he, ja })) {
         await expect(article.locator("a[target='_blank']")).toHaveCount(5);
         expect(await article.locator("a[href^='https:']").evaluateAll(links => links.every(link => Boolean(link.getAttribute("aria-label"))))).toBe(true);
       }
-      await dialog.getByRole("button", { name: t.close, exact: true }).focus();
+      await back.focus();
       await page.keyboard.press("Shift+Tab");
       await expect(contact).toBeFocused();
       await page.keyboard.press("Tab");
-      await expect(dialog.getByRole("button", { name: t.close, exact: true })).toBeFocused();
-      await dialog.getByRole("button", { name: t.backToHelp }).press("Space");
+      await expect(back).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(close).toBeFocused();
+      await back.press("Space");
       await expect(link).toBeFocused();
+      expect(await body.evaluate(element => element.scrollTop)).toBe(helpScroll);
     }
     await page.keyboard.press("Escape");
-    await expect(privacy).toBeFocused();
-    expect(await page.evaluate(key => localStorage.getItem(key), ANALYTICS_CONSENT_KEY)).toBeNull();
-    expect(measurement).toEqual([]);
-
-    await page.locator(".analytics-close").click();
-    const help = page.getByRole("button", { name: t.howToUse, exact: true });
-    await help.press("Enter");
-    await expect(dialog.getByRole("heading", { name: t.helpTitle, exact: true })).toBeVisible();
-    await expect(dialog.getByText(t.helpContactBody, { exact: true })).toBeAttached();
-    await dialog.locator('[data-document="accessibility"]').press("Enter");
-    await expect(dialog.getByRole("heading", { name: t.accessibilityDocument, exact: true })).toBeFocused();
-    await page.keyboard.press("Escape");
     await expect(help).toBeFocused();
+    expect(await page.evaluate(key => localStorage.getItem(key), ANALYTICS_CONSENT_KEY)).toBe("denied");
+    expect(measurement).toEqual([]);
   });
 }
 
@@ -144,8 +179,11 @@ test.describe("offline documents", () => {
     await page.getByRole("button", { name: en.analyticsOwnPolicy, exact: true }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.locator('[data-document-id="privacy"]')).toBeVisible();
-    await dialog.getByRole("button", { name: en.backToHelp }).click();
-    for (const id of ["terms", "accessibility"] as const) {
+    await dialog.getByRole("button", { name: en.backToConsent }).click();
+    await expect(page.getByRole("button", { name: en.analyticsOwnPolicy, exact: true })).toBeFocused();
+    expect(await page.evaluate(key => localStorage.getItem(key), ANALYTICS_CONSENT_KEY)).toBeNull();
+    await page.getByRole("button", { name: en.howToUse, exact: true }).press("Enter");
+    for (const id of ["privacy", "terms", "accessibility"] as const) {
       await dialog.locator(`[data-document="${id}"]`).click();
       await expect(dialog.locator(`[data-document-id="${id}"]`)).toBeVisible();
       await dialog.getByRole("button", { name: en.backToHelp }).click();

@@ -255,7 +255,8 @@
   "privacyDocument": "מדיניות פרטיות ועוגיות",
   "termsDocument": "תנאי שימוש",
   "accessibilityDocument": "הצהרת נגישות",
-  "backToHelp": "חזרה לאיך משתמשים",
+  "backToHelp": "חזרה לעזרה",
+  "backToConsent": "חזרה לבחירת מדידה",
   "analyticsOwnPolicy": "מדיניות הפרטיות של Breath Flow",
   "analyticsClose": "סגירה",
   "documentUpdated": "עודכן לאחרונה"

@@ -109,7 +109,7 @@ for (const [language, t] of Object.entries(dictionaries)) {
         .evaluate((el) => el.scrollHeight > el.clientHeight),
     ).toBe(true);
     await page.keyboard.press("Shift+Tab");
-    await expect(dialog.locator(".help-body")).toBeFocused();
+    await expect(dialog.getByRole("navigation", { name: t.appDocuments }).getByRole("button").last()).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(
       dialog.getByRole("button", { name: t.close, exact: true }),
@@ -141,7 +141,7 @@ for (const [language, t] of Object.entries(dictionaries)) {
       const paragraphs = [
         t.helpIntro, t.helpChooseBody, t.helpAdjustBody, t.helpLengthBody,
         t.helpStartBody, t.helpImportantBody, t.helpSafetyBody,
-        t.helpInstallBody, t.helpFutureBody, t.helpContactBody,
+        t.helpInstallBody, t.installBrowserGuide, t.helpFutureBody, t.helpContactBody,
       ].flatMap(text => text.split("\n\n"));
       // textContent preserves the approved punctuation, whitespace and Hebrew
       // backslashes rather than normalizing them like a visible-text matcher.

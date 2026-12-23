@@ -255,7 +255,8 @@
   "privacyDocument": "プライバシー・Cookieポリシー",
   "termsDocument": "利用規約",
   "accessibilityDocument": "アクセシビリティに関する声明",
-  "backToHelp": "使い方に戻る",
+  "backToHelp": "ヘルプに戻る",
+  "backToConsent": "アクセス解析の設定に戻る",
   "analyticsOwnPolicy": "Breath Flowのプライバシーポリシー",
   "analyticsClose": "閉じる",
   "documentUpdated": "最終更新日"

@@ -255,7 +255,8 @@
   "privacyDocument": "Privacy and Cookie Policy",
   "termsDocument": "Terms of Use",
   "accessibilityDocument": "Accessibility Statement",
-  "backToHelp": "Back to How to Use",
+  "backToHelp": "Back to Help",
+  "backToConsent": "Back to analytics choices",
   "analyticsOwnPolicy": "Breath Flow Privacy Policy",
   "analyticsClose": "Close",
   "documentUpdated": "Last updated"

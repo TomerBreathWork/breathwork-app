@@ -27,7 +27,7 @@ async function setup(page: Page, options: { language?: string; consent?: string;
   }, options);
   await page.route('https://www.googletagmanager.com/**', route => route.fulfill({ contentType: 'text/javascript', body: '' }));
   await page.goto('./');
-  await expect(page.locator('.start-button')).toBeEnabled();
+  await expect(page.locator('.home-welcome')).toBeVisible();
 }
 async function begin(page: Page) {
   await page.clock.install(); await page.clock.pauseAt(new Date());
@@ -115,6 +115,7 @@ for (const [ua, key] of [['iPhone Version/17 Safari/604.1', 'installSafariGuide'
   await expect(page.locator('.install-invitation p')).toHaveText(en[key]);
   expect(await page.evaluate(() => (window as any).installRequests)).toBe(0);
   await expect(page.locator('#install-title')).toBeFocused();
+  await expect(page.locator('#install-title')).toHaveCSS('outline-style', 'none');
   await page.keyboard.press('Escape');
   await expect(page.locator('.install-invitation')).toHaveCount(0);
 });
