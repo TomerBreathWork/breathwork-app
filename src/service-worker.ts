@@ -25,6 +25,11 @@ registerRoute(
     allowlist: [new RegExp(`^${escapedScope}(?:index\\.html)?(?:\\?.*)?$`)],
   }),
 );
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL("kids.html"), {
+    allowlist: [new RegExp(`^${escapedScope}kids\\.html(?:\\?.*)?$`)],
+  }),
+);
 
 async function allAssetsCached() {
   return (

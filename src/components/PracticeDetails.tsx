@@ -34,8 +34,8 @@ export function PracticeDetails({
       data-practice-detail={practice.id}
     >
       <div className="discovery-heading">
-        <button className="text-button discovery-back" onClick={back}>
-          <CompactLabel>{t("goBack")}</CompactLabel>
+        <button type="button" className="text-button discovery-back" onClick={back}>
+          {t("goBack")}
         </button>
         <h2 tabIndex={-1}>
           <CategoryIcon category={practice.icon} />

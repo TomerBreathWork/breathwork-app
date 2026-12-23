@@ -2,6 +2,9 @@
  * Only the event/parameter allowlist below reaches gtag. Never pass URLs, form
  * values, contact messages, user IDs, phase timings or arbitrary objects here.
  */
+import { kidsDocument } from "./document-section.ts";
+import { getPractice } from "./practices.ts";
+
 export const GA_MEASUREMENT_ID = "G-9GMF53JNC3";
 export const ANALYTICS_CONSENT_KEY = "breath-flow-analytics-consent";
 export type AnalyticsConsent = "granted" | "denied" | null;
@@ -9,10 +12,11 @@ type Language = "en" | "he" | "ja";
 export type AnalyticsView = "settings" | "library" | "preparation" | "practice" | "completed" | `details/${string}`;
 const publicUrl = "https://tomerbreathwork.github.io/breathwork-app/";
 const names = {
-  "magic-balloon": "Magic Balloon", "bee-breathing": "Bee Breathing", "flower-candle": "Flower & Candle", coherent: "Coherent Breathing", box: "Box Breathing", equal: "1:1 Breathing",
+  coherent: "Coherent Breathing", box: "Box Breathing", equal: "1:1 Breathing",
   extended: "Extended Exhale (1:2)", "478": "4-7-8 Breathing", custom: "Custom Breathing",
 } as const;
 type PracticeId = keyof typeof names;
+const kidsPractice = (id: string) => getPractice(id)?.audience === "kids";
 type EventName = "app_opened" | "page_view" | "practice_selected" | "practice_started" | "practice_completed" | "practice_stopped" | "contact_clicked" | "pwa_installed";
 const deniedConsent = { analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" };
 declare global {
@@ -37,16 +41,25 @@ export class AnalyticsClient {
   private listening = false;
   private installed = false;
   private bridge = false;
+  private bridgeConsent = false;
+  private bridgeQueue = new Set<IArguments>();
   private configured = false;
   private scriptRequested = false;
+  private pendingScript?: HTMLScriptElement;
+  private tagLoaded = false;
+  private consentEpoch = 0;
   private opened = false;
   private sentView = "";
   private view = "settings";
   private language: Language = "en";
   private browser: Window | undefined;
   private externalOptOut = false;
-  constructor(browser: Window | undefined = typeof window === "undefined" ? undefined : window) {
+  private suspended = false;
+  private leaving = false;
+  private measurementAllowed: boolean;
+  constructor(browser: Window | undefined = typeof window === "undefined" ? undefined : window, measurementAllowed = true) {
     this.browser = browser;
+    this.measurementAllowed = measurementAllowed;
     try { this.externalOptOut = (browser as unknown as Record<string, unknown>)?.[`ga-disable-${GA_MEASUREMENT_ID}`] === true; }
     catch { this.externalOptOut = true; }
     this.consent = this.readConsent();
@@ -86,19 +99,32 @@ export class AnalyticsClient {
     const browser = this.browser;
     try {
       browser.dataLayer ??= [];
-      browser.gtag ??= function () { browser.dataLayer!.push(arguments); };
+      const client = this;
+      browser.gtag ??= function () {
+        if (!client.tagLoaded) client.bridgeQueue.add(arguments);
+        browser.dataLayer!.push(arguments);
+      };
     } catch { return false; }
     this.bridge = true;
+    this.bridgeConsent = false;
     this.command("consent", "default", deniedConsent);
     this.command("set", "ads_data_redaction", true);
     this.command("set", "url_passthrough", false);
     return true;
   }
+  private updateBridgeConsent(granted: boolean) {
+    if (!this.bridge || this.bridgeConsent === granted) return;
+    if (this.command("consent", "update", { ...deniedConsent, analytics_storage: granted ? "granted" : "denied" }))
+      this.bridgeConsent = granted;
+  }
   open(view: AnalyticsView, language: string, enabled: boolean) {
-    this.enabled = enabled;
+    if (view.startsWith("details/") && kidsPractice(view.slice(8))) {
+      this.leaveDocument();
+      return;
+    }
+    this.enabled = enabled && this.measurementAllowed;
     this.view = safeView(view); this.language = safeLanguage(language);
-    if (!this.browser || !enabled) return;
-    if (!this.installBridge()) return;
+    if (!this.browser || !this.enabled) return;
     if (!this.listening) {
       this.listening = true;
       this.browser.addEventListener("appinstalled", () => {
@@ -109,9 +135,38 @@ export class AnalyticsClient {
       this.browser.addEventListener("storage", event => {
         if (event.key === ANALYTICS_CONSENT_KEY) this.applyConsent(this.readConsent());
       });
+      // Register before Google. Native history traversals also leave through
+      // these guards, even when no application button initiated the transition.
+      this.browser.addEventListener("visibilitychange", () => {
+        if (this.browser?.document.visibilityState === "hidden") this.suspend();
+        else if (!this.leaving && this.suspended) this.resume();
+      }, true);
+      this.browser.addEventListener("pagehide", this.leaveDocument, true);
+      this.browser.addEventListener("pageshow", event => {
+        if (!event.persisted) return;
+        this.leaving = false;
+        this.applyConsent(this.readConsent());
+        if (this.browser?.document.visibilityState !== "hidden") this.resume();
+      }, true);
     }
-    this.disable(this.consent !== "granted");
+    if (this.browser.document.visibilityState === "hidden") this.suspend();
+    if (!this.installBridge()) return;
+    this.disable(this.suspended || this.consent !== "granted");
     this.flushOpening();
+  }
+  leaveDocument = () => {
+    if (!this.measurementAllowed) return;
+    this.leaving = true;
+    this.suspend();
+  };
+  private suspend() {
+    this.suspended = true;
+    this.disable(true);
+    this.discardPendingTag();
+  }
+  private resume() {
+    this.suspended = false;
+    this.applyConsent(this.consent);
   }
   setConsent = (consent: Exclude<AnalyticsConsent, null>) => {
     try { this.browser?.localStorage.setItem(ANALYTICS_CONSENT_KEY, consent); } catch { /* Keep the choice in memory if storage is unavailable. */ }
@@ -120,11 +175,32 @@ export class AnalyticsClient {
   private applyConsent(consent: AnalyticsConsent) {
     const changed = this.consent !== consent;
     this.consent = consent;
-    this.disable(consent !== "granted");
-    if (this.bridge) this.command("consent", "update", { ...deniedConsent, analytics_storage: consent === "granted" ? "granted" : "denied" });
-    if (consent !== "granted") this.removeCookies();
+    if (this.measurementAllowed) this.disable(this.suspended || consent !== "granted");
+    if (changed) this.consentEpoch += 1;
+    if (!this.suspended || consent !== "granted") this.updateBridgeConsent(consent === "granted");
+    if (consent !== "granted") {
+      this.discardPendingTag();
+      this.removeCookies();
+    }
     else this.flushOpening();
     if (changed) this.listeners.forEach(listener => listener());
+  }
+  private discardPendingTag() {
+    if (!this.pendingScript) return;
+    this.pendingScript.remove();
+    this.pendingScript = undefined;
+    const layer = this.browser?.dataLayer;
+    if (layer) {
+      for (let index = layer.length - 1; index >= 0; index -= 1) {
+        if (this.bridgeQueue.has(layer[index] as IArguments)) layer.splice(index, 1);
+      }
+    }
+    this.bridgeQueue.clear();
+    this.bridge = false;
+    this.scriptRequested = false;
+    this.configured = false;
+    this.opened = false;
+    this.sentView = "";
   }
   private removeCookies() {
     try {
@@ -138,11 +214,11 @@ export class AnalyticsClient {
     } catch { /* Restricted cookies must never break the application. */ }
   }
   private ensureTag() {
-    if (!this.enabled || !this.browser || this.consent !== "granted" || !this.online()) return false;
+    if (!this.enabled || !this.browser || this.suspended || this.consent !== "granted" || !this.online()) return false;
     if (!this.installBridge() || !this.disable(false)) return false;
     if (!this.configured) {
       this.configured = true;
-      this.command("consent", "update", { ...deniedConsent, analytics_storage: "granted" });
+      this.updateBridgeConsent(true);
       this.command("js", new Date());
       // Explicit virtual page views only. Enhanced Measurement must also be OFF
       // in the GA4 web stream, especially its automatic outbound-link tracking.
@@ -164,20 +240,28 @@ export class AnalyticsClient {
         script.async = true; script.id = "breath-flow-ga4";
         script.referrerPolicy = "no-referrer";
         script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-        script.onerror = () => { /* No retry loop, offline queue or application error. */ };
+        this.pendingScript = script;
+        script.onload = () => {
+          if (this.pendingScript !== script) return;
+          this.pendingScript = undefined;
+          this.tagLoaded = true;
+          this.bridgeQueue.clear();
+        };
+        // Keep a failed tag discardable on withdrawal, without retrying in the background.
         this.browser.document.head.appendChild(script);
       } catch { /* Ad blockers and unavailable DOMs cannot prevent practice. */ }
     }
     return true;
   }
   private send(event: EventName, practice?: string, seconds?: number, language: string = this.language, plannedMinutes?: number) {
+    if (practice !== undefined && kidsPractice(practice)) return false;
     if (!this.ensureTag()) return false;
     const id = practice === undefined ? undefined : practiceId(practice);
     const params: Record<string, string | number> = {
       ...(plannedMinutes !== undefined && Number.isFinite(plannedMinutes) ? { planned_duration_minutes: plannedMinutes } : {}),
       app_language: safeLanguage(language), language: safeLanguage(language), display_mode: this.displayMode(),
       page_location: `${publicUrl}#${this.view}`, page_referrer: "", page_title: viewTitle(this.view),
-      ...(id === undefined ? {} : { practice_id: id, practice_name: names[id], preset: id === "magic-balloon" ? id : id === "bee-breathing" ? "bee-breathing" : id === "flower-candle" ? "flower-candle" : id === "coherent" ? "coherentBreathing" : id === "box" ? "boxBreathing" : id === "478" ? "eveningUnwind" : "custom" }),
+      ...(id === undefined ? {} : { practice_id: id, practice_name: names[id], preset: id === "coherent" ? "coherentBreathing" : id === "box" ? "boxBreathing" : id === "478" ? "eveningUnwind" : "custom" }),
       ...(event === "contact_clicked" ? { contact_method: this.language === "ja" ? "line" : "whatsapp" } : {}),
       ...(seconds === undefined || !Number.isFinite(seconds) ? {} : event === "practice_completed" ? { actual_duration_seconds: Math.max(0, Math.round(seconds * 10) / 10) } : event === "practice_stopped" ? { elapsed_duration_seconds: Math.max(0, Math.round(seconds * 10) / 10) } : {}),
       ...(seconds === undefined || !Number.isFinite(seconds) ? {} : { duration_seconds: Math.max(0, Math.round(seconds * 10) / 10) }),
@@ -197,23 +281,25 @@ export class AnalyticsClient {
   contactClicked() { this.send("contact_clicked"); }
   createPractice(id: string, language: string, durationSeconds: number, plannedMinutes = durationSeconds / 60) {
     let started = false, terminal = false, emitted = false;
+    let epoch = this.consentEpoch;
     return {
       start: () => {
         if (started || terminal) return;
+        epoch = this.consentEpoch;
         started = true; emitted = this.send("practice_started", id, durationSeconds, language, plannedMinutes);
       },
       complete: () => {
         if (terminal) return;
         terminal = true;
-        if (started && emitted) this.send("practice_completed", id, durationSeconds, language, plannedMinutes);
+        if (started && emitted && epoch === this.consentEpoch) this.send("practice_completed", id, durationSeconds, language, plannedMinutes);
       },
       stop: (elapsedSeconds: number) => {
         if (terminal) return;
         terminal = true;
-        if (started && emitted) this.send(elapsedSeconds >= durationSeconds ? "practice_completed" : "practice_stopped", id, Math.min(elapsedSeconds, durationSeconds), language, elapsedSeconds >= durationSeconds ? plannedMinutes : undefined);
+        if (started && emitted && epoch === this.consentEpoch) this.send(elapsedSeconds >= durationSeconds ? "practice_completed" : "practice_stopped", id, Math.min(elapsedSeconds, durationSeconds), language, elapsedSeconds >= durationSeconds ? plannedMinutes : undefined);
       },
     };
   }
 }
-export const analytics = new AnalyticsClient();
+export const analytics = new AnalyticsClient(undefined, !kidsDocument);
 export type PracticeAnalytics = ReturnType<AnalyticsClient["createPractice"]>;

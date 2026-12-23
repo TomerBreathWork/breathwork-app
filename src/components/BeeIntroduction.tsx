@@ -21,7 +21,7 @@ export function BeeIntroduction({t,language,settings,patch,start,back,preparing=
  const steps:[BeeArtworkKind,'beeStep1Title'|'beeStep2Title'|'beeStep3Title','beeStep1Body'|'beeStep2Body'|'beeStep3Body'][]=[
   ['inhale','beeStep1Title','beeStep1Body'],['ears','beeStep2Title','beeStep2Body'],['hum','beeStep3Title','beeStep3Body']];
  return <main className="discovery-panel glass-panel kids-details bee-details settings-panel" data-practice-detail="bee-breathing" data-narrating={narration.active} data-narration-paused={narration.status==='paused'} aria-label={t('beeTitle')} tabIndex={-1}>
-  <div className="discovery-heading"><button type="button" className="text-button discovery-back" onClick={()=>{narration.controller.cancel();back();}}><CompactLabel>{t('goBack')}</CompactLabel></button><h2 tabIndex={-1}>{t('beeTitle')}</h2></div>
+  <div className="discovery-heading"><button type="button" className="text-button discovery-back" onClick={()=>{narration.controller.cancel();back();}}>{t('goBack')}</button><h2 tabIndex={-1}>{t('beeTitle')}</h2></div>
   <div className="discovery-scroll kids-intro-content">
    <div className={`kids-steps ${narration.active?'bee-narration-stage':''}`} data-narration-cue={narration.cue} data-shown-step={narration.active?shownStep:undefined}>
     {steps.map(([kind,title,body])=><section className="kids-step" key={kind} data-emphasized={false} data-visible={!narration.active||shownStep===kind} aria-hidden={narration.active&&shownStep!==kind}>

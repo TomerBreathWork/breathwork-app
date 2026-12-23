@@ -11,7 +11,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { appDefaults, chooseBackground, mediaUrl } from "./media";
 import { validConfiguredRhythm } from "./duration-controls";
-import { loadSettings, launchNavigation, type Settings } from "./settings";
+import { loadSettings, launchNavigation as updateNavigation, type Settings } from "./settings";
+import { chooser, type SetupScreen } from "./navigation";
+import { crossDocument, documentNavigation, isKidsScreen, kidsLibrary, withinDocument } from "./document-navigation";
+import { kidsDocument } from "./document-section";
 import {
   editRhythm,
   selectPreset,
@@ -39,6 +42,10 @@ import { kidsSessionSettings, loadKidsSettings, normalizeKidsSettings, saveKidsS
 import { SessionPanel } from "./components/SessionPanel";
 import { InstallInvitation } from "./components/InstallInvitation";
 import { AnalyticsConsent } from "./components/AnalyticsConsent";
+import { HelpDialog } from "./components/HelpDialog";
+import { appDocumentContent, type AppDocumentId } from "./app-documents";
+import { KidsWelcomeDialog } from "./components/KidsWelcomeDialog";
+import { hasReadKidsWelcome, rememberKidsWelcome } from "./kids-welcome";
 import { analytics, type AnalyticsView } from "./analytics";
 import "./style.css";
 import "./prototypes/flower-candle.css";
@@ -48,36 +55,66 @@ const FlowerCandlePrototype = import.meta.env.DEV
   ? React.lazy(() => import("./prototypes/FlowerCandlePrototype"))
   : () => null;
 const settingsBackground = mediaUrl("media/backgrounds/3.webp")!;
+const route = documentNavigation();
+const initialScreen = route.initial;
+const launchNavigation = updateNavigation && withinDocument(updateNavigation.current.view)
+  ? { ...updateNavigation, entries: updateNavigation.entries.filter(entry => withinDocument(entry.view)) }
+  : route.existing ? { current: route.existing, entries: [route.existing] } : undefined;
+const legacyKids = route.redirect ?? (!kidsDocument && updateNavigation && isKidsScreen(updateNavigation.current.view)
+  ? updateNavigation.current.view.name === "session" ? updateNavigation.current.view.returnTo : updateNavigation.current.view
+  : undefined);
+const prototype = import.meta.env.DEV && new URLSearchParams(location.search).get("prototype") === "flower-candle";
+
 function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [helpView, setHelpView] = useState<boolean | AppDocumentId>(() =>
+    !kidsDocument && location.hash === "#accessibility" ? "accessibility" : false);
+  const [kidsWelcomeRead, setKidsWelcomeRead] = useState(hasReadKidsWelcome);
   const [narrationBusy,setNarrationBusy]=useState(false);
   const [adultSettings, setAdultSettings] = useState<Settings>(loadSettings);
-  const launchView = launchNavigation?.current.view;
+  const launchView = launchNavigation?.current.view ?? initialScreen;
   const launchSetup = launchView?.name === "session" ? launchView.returnTo : launchView;
   const launchKids = launchSetup?.name === "details" && getPractice(launchSetup.id)?.audience === "kids" ? launchSetup.id as KidsPracticeId : undefined;
   const [kidsSelected, setKidsSelected] = useState<KidsPracticeId|undefined>(launchKids);
-  const [kidsSettings, setKidsSettings] = useState(() => launchKids==='flower-candle' && launchNavigation?.current.draft?.practiceId === 'flower-candle'
-    ? normalizeKidsSettings(launchNavigation.current.draft) : loadKidsSettings());
-  const [beeSettings,setBeeSettings]=useState(()=>launchKids==='bee-breathing'&&launchNavigation?.current.draft?.practiceId==='bee-breathing'
-    ?normalizeBeeSettings(launchNavigation.current.draft):loadBeeSettings());
-  const [balloonSettings, setBalloonSettings] = useState(() => launchKids === "magic-balloon" &&
-    launchNavigation?.current.draft?.practiceId === "magic-balloon"
-    ? normalizeMagicBalloonSettings(launchNavigation.current.draft) : loadMagicBalloonSettings());
+  const [kidsSettings, setKidsSettings] = useState(() => {
+    if (!kidsDocument || launchKids === "flower-candle" && launchNavigation?.current.draft?.practiceId === "flower-candle")
+      return normalizeKidsSettings(kidsDocument ? launchNavigation?.current.draft : undefined);
+    return loadKidsSettings();
+  });
+  const [beeSettings, setBeeSettings] = useState(() => {
+    if (!kidsDocument || launchKids === "bee-breathing" && launchNavigation?.current.draft?.practiceId === "bee-breathing")
+      return normalizeBeeSettings(kidsDocument ? launchNavigation?.current.draft : undefined);
+    return loadBeeSettings();
+  });
+  const [balloonSettings, setBalloonSettings] = useState(() => {
+    if (!kidsDocument || launchKids === "magic-balloon" && launchNavigation?.current.draft?.practiceId === "magic-balloon")
+      return normalizeMagicBalloonSettings(kidsDocument ? launchNavigation?.current.draft : undefined);
+    return loadMagicBalloonSettings();
+  });
   const settings = useMemo(() => kidsSelected==='flower-candle' ? kidsSessionSettings(adultSettings,kidsSettings)
     : kidsSelected==='bee-breathing'?beeSessionSettings(adultSettings,beeSettings)
       : kidsSelected === "magic-balloon" ? magicBalloonSessionSettings(adultSettings, balloonSettings) : adultSettings,
     [adultSettings,kidsSettings,beeSettings,balloonSettings,kidsSelected]);
-  useEffect(() => saveKidsSettings(kidsSettings),[kidsSettings]);
-  useEffect(() => saveBeeSettings(beeSettings),[beeSettings]);
-  useEffect(() => saveMagicBalloonSettings(balloonSettings), [balloonSettings]);
+  useEffect(() => { if (kidsDocument) saveKidsSettings(kidsSettings); }, [kidsSettings]);
+  useEffect(() => { if (kidsDocument) saveBeeSettings(beeSettings); }, [beeSettings]);
+  useEffect(() => { if (kidsDocument) saveMagicBalloonSettings(balloonSettings); }, [balloonSettings]);
   useEffect(() => { if (kidsSelected==='flower-candle') preloadFlowerCandleArt(); },[kidsSelected]);
 
   const [background, setBackground] = useState(settingsBackground);
   const [failedImage, setFailedImage] = useState("");
   const previousImage = useRef("");
   const { language, setLanguage, t } = useLanguage();
+  const { documents, kidsAnalyticsNotice } = useMemo(() => appDocumentContent(language), [language]);
   const session = useBreathingSession(settings, language),
     active = session.status !== "idle";
+  useEffect(() => {
+    if (kidsDocument || active) return;
+    const openAccessibility = () => {
+      if (location.hash === "#accessibility") setHelpView("accessibility");
+    };
+    window.addEventListener("hashchange", openAccessibility);
+    return () => window.removeEventListener("hashchange", openAccessibility);
+  }, [active]);
   const navigation = useAppNavigation({ ...session, stop: () => session.stop(!!kidsSelected && session.status === "completed") }, settings, setAdultSettings,
     (view,draft) => {
       const kids = view.name === "details" && getPractice(view.id)?.audience === "kids" ? view.id as KidsPracticeId : undefined;
@@ -89,8 +126,9 @@ function App() {
         return true;
       }
       return false;
-    });
+    }, launchNavigation, initialScreen);
   const category = navigation.screen.name === "library" ? navigation.screen.filter ?? "all" : "all";
+  const showKidsWelcome = kidsDocument && !kidsWelcomeRead;
   useEffect(() => {
     if (kidsSelected && session.status === "completed") navigation.endSession();
   },[kidsSelected,session.status,navigation.endSession]);
@@ -100,8 +138,23 @@ function App() {
     : navigation.screen.name === "details" ? `details/${navigation.screen.id}`
       : navigation.screen.name === "library" ? "library" : "settings";
   useEffect(() => {
-    analytics.open(analyticsView, language, import.meta.env.PROD);
+    if (!kidsDocument) analytics.open(analyticsView, language, import.meta.env.PROD);
   }, [analyticsView, language]);
+  useEffect(() => {
+    const refreshPreferences = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      const { sound, volume, background } = loadSettings();
+      setAdultSettings(previous => ({ ...previous, sound, volume, background }));
+      if (kidsDocument) {
+        setKidsWelcomeRead(hasReadKidsWelcome());
+        setKidsSettings(loadKidsSettings());
+        setBeeSettings(loadBeeSettings());
+        setBalloonSettings(loadMagicBalloonSettings());
+      }
+    };
+    window.addEventListener("pageshow", refreshPreferences);
+    return () => window.removeEventListener("pageshow", refreshPreferences);
+  }, []);
   const { offlineStatus, beginPractice } = useOfflineSupport(
     narrationBusy || session.status === "running" || session.status === "paused" || navigation.settling || navigation.exitPending,
     adultSettings,
@@ -150,7 +203,7 @@ function App() {
     });
   }
   async function start() {
-    if (!valid) return;
+    if (!valid || (kidsSelected && !kidsWelcomeRead)) return;
     // Close the update/reload race before React commits the running screen.
     beginPractice();
     if (session.start()) {
@@ -177,21 +230,56 @@ function App() {
     navigation.open({ name: "home", mode: "selected" }, next);
   }
   function openPractice(id: PracticeId) {
-    analytics.selectPractice(id, language);
     const practice = getPractice(id)!;
+    const details = { name: "details", id } as const;
+    if (!withinDocument(details)) {
+      analytics.leaveDocument();
+      crossDocument(details, false, 1);
+      return;
+    }
     session.cancelPreparation();
     if (practice.audience === "kids") {
       const profile = id === "bee-breathing" ? beeSessionSettings(adultSettings, beeSettings)
         : id === "magic-balloon" ? magicBalloonSessionSettings(adultSettings, balloonSettings)
           : kidsSessionSettings(adultSettings, kidsSettings);
-      navigation.open({name:"details",id},profile);
+      if (kidsWelcomeRead) navigation.open(details, profile);
       return;
     }
+    analytics.selectPractice(id, language);
     const next = adultSettings.practiceId === id ? { ...adultSettings, homePracticeSelected: true } : {
       ...adultSettings, homePracticeSelected: true, practiceId: id, preset: practice.preset, rhythm: [...practice.rhythm] as Settings["rhythm"], minutes: 3,
     };
     setAdultSettings(next);
-    navigation.open({ name: "details", id }, next);
+    navigation.open(details, next);
+  }
+  function changeLibraryFilter(filter: Parameters<typeof navigation.filterLibrary>[0]) {
+    const target: SetupScreen = filter === "all" ? { name: "library" } : { name: "library", filter };
+    if (withinDocument(target)) {
+      navigation.filterLibrary(filter);
+    } else {
+      // An unacknowledged entry keeps its source in browser history to allow
+      // cancel. A normal category change replaces the current library entry.
+      const replace = kidsDocument || hasReadKidsWelcome();
+      const backSteps = navigation.atStart() ? route.backSteps : 1;
+      analytics.leaveDocument();
+      crossDocument(target, replace, replace ? backSteps : backSteps + 1);
+    }
+    navigation.filterLibrary(filter);
+  }
+  function acceptKidsWelcome() {
+    rememberKidsWelcome();
+    setKidsWelcomeRead(true);
+  }
+  function closeKidsWelcome() {
+    if (route.backSteps) navigation.back();
+    else crossDocument(chooser, true, 0);
+  }
+  function back() {
+    if (!navigation.atStart()) navigation.back();
+    else if (route.backSteps) history.go(route.backSteps === 2 && navigation.screen.name === "library" ? -2 : -1);
+    else if (kidsDocument && navigation.screen.name === "details") navigation.replace(kidsLibrary);
+    else if (kidsDocument) crossDocument(chooser, true, 0);
+    else navigation.replace(chooser);
   }
   function reset() {
     session.cancelPreparation();
@@ -215,6 +303,10 @@ function App() {
   );
   const KidsSession = kidsSelected === "magic-balloon" ? MagicBalloonSession
     : kidsSelected === "bee-breathing" ? BeeSession : FlowerCandleSession;
+  function closeHelp() {
+    if (location.hash === "#accessibility") history.replaceState(history.state, "", location.pathname + location.search);
+    setHelpView(false);
+  }
   return (
     <div
       className={`app-page ${active ? "session" : "settings-screen"} ${!active && navigation.screen.name !== "home" ? "discovery-screen" : ""} ${kidsSelected ? "kids-prototype" : ""}`}
@@ -231,7 +323,11 @@ function App() {
         />
       )}
       <div className="scene-overlay" />
-      <AnalyticsConsent t={t} active={active || narrationBusy} onVisibility={setPrivacyOpen} />
+      <AnalyticsConsent t={t} active={active || narrationBusy} onVisibility={setPrivacyOpen}
+        kidsAnalyticsNotice={kidsAnalyticsNotice}
+        onOpenPrivacy={() => setHelpView("privacy")} />
+      {helpView && <HelpDialog t={t} documents={documents} initialDocument={helpView === true ? undefined : helpView} onClose={closeHelp} />}
+      {showKidsWelcome && <KidsWelcomeDialog t={t} accept={acceptKidsWelcome} back={closeKidsWelcome} />}
       <InstallInvitation t={t} home={!active && navigation.screen.name === "home"} privacyOpen={privacyOpen} />
       {navigation.exitPending && <SessionExitDialog t={t} stay={navigation.stay} end={navigation.endSession} settling={navigation.settling} />}
       <div className="app-view">
@@ -243,27 +339,27 @@ function App() {
           language={language}
           onLanguage={active ? undefined : setLanguage}
         />
-        {!active && navigation.screen.name === "library" ? (
+        {!active && (navigation.screen.name === "library" || showKidsWelcome) ? (
           <PracticeLibrary
             t={t}
-            category={category}
-            onCategory={navigation.filterLibrary}
+            category={showKidsWelcome ? "kids" : category}
+            onCategory={changeLibraryFilter}
             onSelect={openPractice}
-            back={navigation.back}
+            back={back}
           />
         ) : !active && navigation.screen.name === "details" && navigation.screen.id === "magic-balloon" ? (
           <MagicBalloonIntroduction t={t} language={language} settings={settings} patch={patch}
-            back={navigation.back} start={() => void start()} preparing={session.preparing}
+            back={back} start={() => void start()} preparing={session.preparing}
             onNarrationBusy={value => { if (value) beginPractice(); setNarrationBusy(value); }}
             unlockAudio={() => { session.cancelPreparation(); void session.unlockAudio(); }} />
         ) : !active && navigation.screen.name === "details" && navigation.screen.id === "bee-breathing" ? (
           <BeeIntroduction t={t} language={language} settings={settings} patch={patch}
-            back={navigation.back} start={()=>void start()} preparing={session.preparing}
+            back={back} start={()=>void start()} preparing={session.preparing}
             onNarrationBusy={value=>{if(value)beginPractice();setNarrationBusy(value);}}
             unlockAudio={()=>{session.cancelPreparation();void session.unlockAudio();}}/>
         ) : !active && navigation.screen.name === "details" && navigation.screen.id === "flower-candle" ? (
           <FlowerCandleIntroduction t={t} language={language} settings={settings} patch={patch}
-            back={navigation.back} start={() => void start()} preparing={session.preparing}
+            back={back} start={() => void start()} preparing={session.preparing}
             onNarrationBusy={value=>{if(value)beginPractice();setNarrationBusy(value);}}
             unlockAudio={()=>{session.cancelPreparation();void session.unlockAudio();}} />
         ) : !active && navigation.screen.name === "details" ? (
@@ -273,7 +369,7 @@ function App() {
             language={language}
             settings={settings}
             patch={(p) => patch(p, true)}
-            back={navigation.back}
+            back={back}
             start={() => void start()}
             valid={valid}
             preparing={session.preparing}
@@ -292,6 +388,7 @@ function App() {
             valid={valid}
             preparing={session.preparing}
             explore={() => navigation.open({ name: "library" })}
+            onHelp={() => setHelpView(true)}
             start={() => void start()}
           />
         ) : kidsSelected ? (
@@ -336,10 +433,14 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    {import.meta.env.DEV && new URLSearchParams(location.search).get("prototype") === "flower-candle"
-      ? <React.Suspense fallback={null}><FlowerCandlePrototype /></React.Suspense>
-      : <App />}
-  </React.StrictMode>,
-);
+if (legacyKids || (prototype && !kidsDocument)) {
+  crossDocument(legacyKids ?? kidsLibrary, true, 0, prototype);
+} else {
+  createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      {prototype && hasReadKidsWelcome()
+        ? <React.Suspense fallback={null}><FlowerCandlePrototype /></React.Suspense>
+        : <App />}
+    </React.StrictMode>,
+  );
+}

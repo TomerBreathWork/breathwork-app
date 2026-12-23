@@ -30,8 +30,8 @@ export function PracticeLibrary({
   return (
     <main className="discovery-panel glass-panel" aria-label={t("explore")}>
       <div className="discovery-heading">
-        <button className="text-button discovery-back" onClick={back}>
-          <CompactLabel>{t("goBack")}</CompactLabel>
+        <button type="button" className="text-button discovery-back" onClick={back}>
+          {t("goBack")}
         </button>
         <h2 tabIndex={-1}>{t("explore")}</h2>
       </div>

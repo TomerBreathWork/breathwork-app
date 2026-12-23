@@ -155,8 +155,6 @@ test("edited settings survive Back, fresh reload and reentry without changing ot
   await expect(exhale).toHaveValue("3");
   await expect(page.locator("#duration")).toHaveValue("7");
   await page.reload();
-  await page.locator(".explore-choice").click();
-  await page.locator(card).click();
   await sliders();
   await expect(inhale).toHaveValue("6");
   await expect(exhale).toHaveValue("3");
@@ -294,8 +292,6 @@ test("first-visit Hebrew narration pauses, resumes, skips, replays and cancels b
   expect(await audioStarts(page)).toHaveLength(0);
   await expect.poll(async () => (await audioStarts(page)).length).toBe(1);
   await page.reload();
-  await page.locator(".explore-choice").click();
-  await page.locator(card).click();
   await expect(page.getByRole("checkbox", { name: he.kidsVoice })).not.toBeChecked();
   await expect(intro).toHaveAttribute("data-narrating", "false");
 });
@@ -363,8 +359,6 @@ test.describe("production offline", () => {
 
     await context.setOffline(true);
     await page.reload();
-    await page.locator(".explore-choice").click();
-    await page.getByRole("button", { name: he.categoryKids, exact: true }).click();
     await page.locator(card).click();
     await expect.poll(() => activeNarration(page)).toBeGreaterThan(.15);
     await page.locator(detail + " .magic-balloon-sky").evaluate((image: HTMLImageElement) => image.decode());

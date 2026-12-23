@@ -4,6 +4,7 @@ import { VitePWA } from "vite-plugin-pwa";
 // GitHub Pages serves this repository below its name, rather than at the host root.
 export default defineConfig({
   base: "/breathwork-app/",
+  build: { rollupOptions: { input: ["index.html", "kids.html"] } },
   // Retain upstream MIT notices in the distributed, minified audio implementation.
   esbuild: { legalComments: "inline" },
   plugins: [

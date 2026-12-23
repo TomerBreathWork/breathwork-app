@@ -2,7 +2,13 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { analytics } from "../analytics";
 import type { Translator } from "../i18n";
 
-export function AnalyticsConsent({ t, active, onVisibility }: { t: Translator; active: boolean; onVisibility?: (visible: boolean) => void }) {
+export function AnalyticsConsent({ t, active, onVisibility, onOpenPrivacy, kidsAnalyticsNotice }: {
+  t: Translator;
+  active: boolean;
+  onVisibility?: (visible: boolean) => void;
+  onOpenPrivacy?: () => void;
+  kidsAnalyticsNotice?: string;
+}) {
   const consent = useSyncExternalStore(analytics.subscribe, analytics.getConsent, () => null);
   const [expanded, setExpanded] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -58,10 +64,12 @@ export function AnalyticsConsent({ t, active, onVisibility }: { t: Translator; a
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.5 3 7.8 7.5 10 4.5-2.2 7.5-5.5 7.5-10V6Z" /><path d="m8.5 12 2.4 2.4 4.8-5" /></svg>
     </button>
     {(expanded || consent === null) && <aside ref={notice} id="analytics-notice" className="analytics-notice" aria-labelledby="analytics-title" onKeyDown={event => { if (event.key === "Escape") close(); }}>
-      <button type="button" className="analytics-close" aria-label={t("close")} onClick={close}>×</button>
+      <button type="button" className="analytics-close" aria-label={t("analyticsClose")} onClick={close}>×</button>
       <h2 id="analytics-title">{t("analyticsTitle")}</h2>
       <div className="analytics-copy">{t("analyticsBody").split("\n\n").map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+      {kidsAnalyticsNotice && <p>{kidsAnalyticsNotice}</p>}
       {expanded && <p className="analytics-choice">{t(consent === "granted" ? "analyticsEnabled" : "analyticsDisabled")}</p>}
+      {onOpenPrivacy && <button type="button" className="text-button analytics-policy-link" onClick={onOpenPrivacy}>{t("analyticsOwnPolicy")}</button>}
       <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">{t("analyticsGooglePrivacy")}</a>
       <div className="analytics-actions">
         <button className="analytics-secondary" type="button" onClick={() => { analytics.setConsent("denied"); setExpanded(false); button.current?.focus(); }}>{t("analyticsDecline")}</button>

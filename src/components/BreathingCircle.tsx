@@ -84,6 +84,7 @@ export function BreathingCircle({
           <span
             className="phase-count"
             dir="ltr"
+            role="timer"
             aria-label={t("phaseCountdown")}
           >
             {preparing

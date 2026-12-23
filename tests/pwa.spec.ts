@@ -10,7 +10,7 @@ import en from "../src/locales/en.json" with { type: "json" };
 import ja from "../src/locales/ja.json" with { type: "json" };
 
 // Serve two real production precaches without rebuilding/dist mutation during
-// concurrent tests. Only the HTML revision changes, just as on a deployment.
+// concurrent tests. The two document revisions change together on deployment.
 type Site = {
   url: string;
   release: (version: 1 | 2) => void;
@@ -20,18 +20,18 @@ type Site = {
 const test = base.extend<{ site: Site }>({
   site: async ({}, use) => {
     const root = resolve("dist");
-    const index = readFileSync(join(root, "index.html"), "utf8");
     const script = readFileSync(join(root, "service-worker.js"), "utf8");
-    const updatedIndex = index.replace(
-      "</head>",
-      '<meta name="test-release" content="two" /></head>',
-    );
     const digest = (text: string) =>
       createHash("md5").update(text).digest("hex");
-    expect(script).toContain(digest(index));
-    const updatedScript =
-      script.replaceAll(digest(index), digest(updatedIndex)) +
-      "\n// release two\n";
+    const updatedDocuments = new Map<string, string>();
+    let updatedScript = script + "\n// release two\n";
+    for (const file of ["index.html", "kids.html"]) {
+      const original = readFileSync(join(root, file), "utf8");
+      const updated = original.replace("</head>", '<meta name="test-release" content="two" /></head>');
+      expect(script).toContain(digest(original));
+      updatedScript = updatedScript.replaceAll(digest(original), digest(updated));
+      updatedDocuments.set(file, updated);
+    }
     let version = 1,
       failedFile: string | undefined;
     const requests: string[] = [];
@@ -64,11 +64,9 @@ const test = base.extend<{ site: Site }>({
       }
       try {
         const bytes =
-          version === 2 && file === "index.html"
-            ? updatedIndex
-            : version === 2 && file === "service-worker.js"
-              ? updatedScript
-              : readFileSync(path);
+          version === 2
+            ? (file === "service-worker.js" ? updatedScript : updatedDocuments.get(file) ?? readFileSync(path))
+            : readFileSync(path);
         response.writeHead(200, {
           "Content-Type":
             mime[file.split(".").at(-1)!] || "application/octet-stream",
@@ -97,6 +95,10 @@ const test = base.extend<{ site: Site }>({
   },
 });
 test.use({ serviceWorkers: "allow", viewport: { width: 375, height: 812 } });
+test.beforeEach(async ({ context }) => {
+  // These fixtures serve on random origins outside the default storage state.
+  await context.addInitScript(() => localStorage.setItem("breath-flow-kids-welcome-v1", "1"));
+});
 test.skip(
   process.env.PLAYWRIGHT_TEST_PRODUCTION !== "1",
   "PWA requires the production build.",
@@ -290,7 +292,7 @@ test("offline reload retains settings, all photographs, decoded recordings and a
   const help = page.getByRole("dialog");
   for (const title of [en.helpInstallTitle, en.helpFutureTitle, en.helpContactTitle])
     await expect(help.getByRole("heading", { name: title, exact: true })).toHaveCount(1);
-  await expect(help.locator(".help-body > section:last-child h3")).toHaveText(en.helpContactTitle);
+  await expect(help.locator(".help-body > section:not(.help-documents)").last().locator("h3")).toHaveText(en.helpContactTitle);
   await page.keyboard.press("Escape");
   // The real recorded-audio mode unlocks, loads and plays offline.
   await page.getByRole("button", { name: en.start, exact: true }).click();
@@ -689,8 +691,7 @@ for(const view of ['library','introduction'] as const)test(`Kids safe update pre
   if(view==='library') {await expect(page.getByRole('button',{name:en.categoryKids,exact:true})).toHaveAttribute('aria-pressed','true');await page.locator('[data-practice="flower-candle"]').click();}
   await expect(page.locator('.kids-details')).toBeVisible();await page.locator('.kids-practice-settings summary').click();
   await expect(page.locator('#kids-inhale')).toHaveValue('6');await expect(page.locator('#duration')).toHaveValue('2');
-  await context.setOffline(true);await page.reload();await expect(page.locator('.home-welcome')).toBeVisible();
-  await page.locator('.explore-choice').click();await page.getByRole('button',{name:en.categoryKids,exact:true}).click();await page.locator('[data-practice="flower-candle"]').click();
+  await context.setOffline(true);await page.reload();await expect(page.locator('.kids-details')).toBeVisible();
   await page.locator('.kids-practice-settings summary').click();await expect(page.locator('#kids-inhale')).toHaveValue('6');
   await page.locator('.start-button').click();await expect(page.locator('.remaining-value')).toHaveText('02:06');
   await page.locator('.kids-illustration img').first().waitFor({state:'attached'});
@@ -708,7 +709,7 @@ test('Hebrew introduction recording plays offline and a waiting update cannot in
  });
  await page.goto(site.url);await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  await page.locator('.explore-choice').click();await page.getByRole('button',{name:'ילדים',exact:true}).click();await page.locator('[data-practice="flower-candle"]').click();
- await context.setOffline(true);await page.reload();await page.locator('.explore-choice').click();await page.getByRole('button',{name:'ילדים',exact:true}).click();await page.locator('[data-practice="flower-candle"]').click();
+ await context.setOffline(true);await page.reload();await expect(page.locator('.kids-details')).toBeVisible();
  await page.locator('.start-button').click();await expect.poll(()=>page.evaluate(()=>(window as any).voiceAudios.at(-1)?.currentTime??0)).toBeGreaterThan(.1);
  // A streaming MP3 may report Infinity until its final frame; playback uses ended, not duration.
  await page.getByRole('button',{name:'השהיה',exact:true}).click();
@@ -733,7 +734,7 @@ for(const view of ['introduction','library']as const)test(`Bee safe update prese
  site.release(2);await page.evaluate(async()=>{await(await navigator.serviceWorker.getRegistration())!.update();});await expect(page.locator('meta[name="test-release"]')).toHaveCount(1);
  if(view==='library'){await expect(page.getByRole('button',{name:en.categoryKids,exact:true})).toHaveAttribute('aria-pressed','true');await page.locator('[data-practice="bee-breathing"]').click();}
  await page.locator('.kids-practice-settings summary').click();await expect(page.locator('#bee-phase-0')).toHaveValue('6');await expect(page.locator('#bee-phase-2')).toHaveValue('12');await expect(page.locator('#duration')).toHaveValue('2');
- await context.setOffline(true);await page.reload();await page.locator('.explore-choice').click();await page.getByRole('button',{name:en.categoryKids,exact:true}).click();await page.locator('[data-practice="bee-breathing"]').click();
+ await context.setOffline(true);await page.reload();await expect(page.locator('.bee-details')).toBeVisible();
  const decoded=await page.locator('.bee-artwork image').first().evaluate(async n=>{const image=new Image();image.src=(n as SVGImageElement).href.baseVal;await image.decode();return image.naturalWidth;});expect(decoded).toBe(1254);
  await page.clock.install();await page.locator('.start-button').click();await expect(page.locator('.remaining-value')).toHaveText('02:06');await page.clock.runFor(10000);await expect(page.locator('.bee-flight-guide')).toBeVisible();
  await page.getByRole('button',{name:en.stop,exact:true}).click();await expect(page.locator('.bee-details')).toBeVisible();
@@ -747,7 +748,9 @@ test('Bee Hebrew recording plays fully offline and its acknowledgment stays inde
   localStorage.setItem('breath-flow-flower-candle-introduction',JSON.stringify({version:1,he:{enabled:false,acknowledged:true}}));
  });
  await page.goto(site.url);await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
- await context.setOffline(true);await page.reload();await page.locator('.explore-choice').click();await page.getByRole('button',{name:'ילדים',exact:true}).click();await page.locator('[data-practice="bee-breathing"]').click();await page.locator('.start-button').click();
+ await context.setOffline(true);await page.reload();
+ await page.locator('.explore-choice').click();await page.getByRole('button',{name:'ילדים',exact:true}).click();
+ await page.locator('[data-practice="bee-breathing"]').click();await page.locator('.start-button').click();
  await expect(page.getByText('מקשיבים להקדמה',{exact:true})).toBeVisible();await expect(page.locator('.phase-count')).toHaveText('3',{timeout:40000});await expect(page.locator('.remaining-value')).toHaveText('01:04');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('breath-flow-bee-introduction')!).he.acknowledged)).toBe(true);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('breath-flow-flower-candle-introduction')!).he.enabled)).toBe(false);

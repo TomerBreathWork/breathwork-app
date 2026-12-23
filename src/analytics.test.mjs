@@ -8,7 +8,10 @@ class Browser extends EventTarget {
   location = { href: 'https://tomerbreathwork.github.io/breathwork-app/?email=private@example.test#message' };
   localStorage = { getItem: key => this.values.get(key) ?? null, setItem: (key, value) => this.values.set(key, value) };
   document = {
-    createElement: () => ({}),
+    createElement: () => {
+      const script = { remove: () => { this.scripts = this.scripts.filter(entry => entry !== script); } };
+      return script;
+    },
     head: { appendChild: script => this.scripts.push(script) },
   };
   matchMedia = () => ({ matches: this.standalone });
@@ -73,11 +76,64 @@ test('cancelled preparation has no practice events; early stops and deadline sto
 });
 test('revocation disables future hits and removes only application analytics cookies', () => {
   const { browser, client } = opened('granted');browser.cookies.set('bf_ga4_ga','id');browser.cookies.set('bf_ga4_ga_9GMF53JNC3','session');browser.cookies.set('unrelated','keep');
+  browser.scripts[0].onload();
   const count=browser.events().length;client.setConsent('denied');client.open('library','en',true);client.selectPractice('box','en');
   assert.equal(browser.events().length,count);assert.equal(browser[`ga-disable-${GA_MEASUREMENT_ID}`],true);
   assert.deepEqual([...browser.cookies],[['unrelated','keep']]);
   client.setConsent('granted');assert.equal(browser.events('app_opened').length,1);assert.equal(browser.events('page_view').length,2);
   assert.equal(browser.commands().filter(([cmd])=>cmd==='config').length,1);
+});
+test('withdrawal discards commands waiting for a delayed tag and preserves other dataLayer entries', () => {
+  const { browser, client } = opened('granted');
+  const oldScript = browser.scripts[0];
+  browser.dataLayer.push(['other-provider']);
+  const run = client.createPractice('box', 'en', 60);
+  run.start();
+  client.setConsent('denied');
+  assert.deepEqual(browser.commands(), [['other-provider']]);
+  assert.equal(browser.scripts.length, 0);
+  assert.equal(browser[`ga-disable-${GA_MEASUREMENT_ID}`], true);
+  oldScript.onload();
+  client.setConsent('granted');
+  run.complete();
+  assert.equal(browser.scripts.length, 1);
+  assert.deepEqual(browser.events().map(([, event]) => event), ['app_opened', 'page_view']);
+});
+test('the Kids document never installs a bridge, even if adult consent changes', () => {
+  const browser = new Browser('granted');
+  const client = new AnalyticsClient(browser, false);
+  client.open('library', 'en', true);
+  client.setConsent('denied');
+  client.setConsent('granted');
+  client.createPractice('magic-balloon', 'en', 60).start();
+  assert.equal(browser.scripts.length, 0);
+  assert.equal(browser.gtag, undefined);
+  assert.equal(browser.dataLayer, undefined);
+  assert.equal(browser.values.get(ANALYTICS_CONSENT_KEY), 'granted');
+});
+test('leaving the adult document discards pending events and preserves the saved consent', () => {
+  const { browser, client } = opened('granted');
+  client.selectPractice('box', 'he');
+  client.leaveDocument();
+  client.open('library', 'he', true);
+  browser.dispatchEvent(new Event('online'));
+  assert.equal(browser.scripts.length, 0);
+  assert.equal(browser.events().length, 0);
+  assert.equal(browser.values.get(ANALYTICS_CONSENT_KEY), 'granted');
+  assert.equal(browser[`ga-disable-${GA_MEASUREMENT_ID}`], true);
+});
+test('returning to a visible adult document does not resend unchanged consent', () => {
+  const { browser } = opened('granted');
+  browser.scripts[0].onload();
+  const consentUpdates = () => browser.commands().filter(([kind, action]) => kind === 'consent' && action === 'update');
+  const before = consentUpdates();
+  browser.document.visibilityState = 'hidden';
+  browser.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(browser[`ga-disable-${GA_MEASUREMENT_ID}`], true);
+  browser.document.visibilityState = 'visible';
+  browser.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(browser[`ga-disable-${GA_MEASUREMENT_ID}`], false);
+  assert.deepEqual(consentUpdates(), before);
 });
 test('offline actions are dropped, with no custom queue or retroactive completed session', () => {
   const browser=new Browser('granted');browser.navigator.onLine=false;const client=new AnalyticsClient(browser);client.open('settings','en',true);
@@ -143,13 +199,15 @@ test('updated reporting parameters use requested minutes and distinct elapsed/ac
  for(const lang of ['en','he','ja']) {client.open('settings',lang,true);client.contactClicked();assert.equal(browser.events('contact_clicked').at(-1)[2].contact_method,lang==='ja'?'line':'whatsapp');}
 });
 
-test('Flower & Candle uses its own identity through existing consented events',()=>{
- const {browser,client}=opened('granted');client.selectPractice('flower-candle','he');
- const practice=client.createPractice('flower-candle','he',60,1);practice.start();practice.complete();practice.stop(60);
- for(const name of ['practice_selected','practice_started','practice_completed']) {
-  const event=browser.events(name).at(-1);assert.equal(event[2].practice_id,'flower-candle');
-  assert.equal(event[2].practice_name,'Flower & Candle');assert.equal(event[2].preset,'flower-candle');
- }
- assert.equal(browser.events('practice_stopped').length,0);
- const denied=opened('denied');denied.client.selectPractice('flower-candle','he');assert.equal(denied.browser.events().length,0);
+test('a consented adult client rejects all Kids practice identities and views', () => {
+  const { browser, client } = opened('granted');
+  browser.scripts[0].onload();
+  const before = browser.events();
+  for (const id of ['flower-candle', 'bee-breathing', 'magic-balloon']) {
+    client.selectPractice(id, 'he');
+    const practice = client.createPractice(id, 'he', 60, 1);
+    practice.start(); practice.complete(); practice.stop(60);
+    client.open(`details/${id}`, 'he', true);
+  }
+  assert.deepEqual(browser.events(), before);
 });

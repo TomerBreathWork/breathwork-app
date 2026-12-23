@@ -56,7 +56,7 @@ for(const inhale of[1,2,3,4,5,6])test(`${inhale}:${inhale*2}: ratios, saved prof
  await page.goBack();await page.getByRole('button',{name:en.endPractice,exact:true}).click();await expect(page.locator('.kids-details')).toBeVisible();
  await page.goForward();await expect(page.locator('.kids-details')).toBeVisible();await expect(page.locator('.session-panel')).toHaveCount(0);
  expect(await page.evaluate(()=>localStorage.getItem('still-settings'))).toBe(savedAdult);
- await page.reload();await expect(page.locator('.home-welcome')).toBeVisible();await page.locator('.explore-choice').click();await details(page);await settings(page);
+ await page.reload();await expect(page.locator('.kids-details')).toBeVisible();await settings(page);
  await expect(page.locator('#kids-inhale')).toHaveValue(String(inhale));await expect(page.locator('#duration')).toHaveValue('2');
  const child=await page.evaluate(()=>JSON.parse(localStorage.getItem('breath-flow-kids-settings')!).flowerCandle);expect(child.rhythm).toEqual([inhale,0,2*inhale,0]);
 });
@@ -94,14 +94,13 @@ for(const [id,preset,rhythm]of [['coherent','coherentBreathing',[5.5,0,5.5,0]],[
   for(const [i,value]of rhythm.entries())await expect(page.locator(`#phase-value-${i}`)).toHaveValue(String(value));
   await expect(page.locator('#duration')).toHaveValue('5');
  });
-test('existing analytics records the real Kids identity and one terminal event',async({page})=>{
+test('Kids start, stop and completion do not initialize analytics with consent granted',async({page})=>{
  test.skip(process.env.PLAYWRIGHT_TEST_PRODUCTION!=='1','GA lifecycle is enabled only in production builds.');
  await page.clock.install();await page.addInitScript(()=>localStorage.setItem('breath-flow-analytics-consent','granted'));
  await page.route('https://www.googletagmanager.com/**',r=>r.fulfill({contentType:'text/javascript',body:''}));await page.route('https://*.google-analytics.com/**',r=>r.abort());
  await open(page);await details(page);await page.locator('.start-button').click();await page.clock.runFor(3500);
  await page.getByRole('button',{name:en.stop,exact:true}).click();await page.locator('.start-button').click();await page.clock.runFor(3500);
  await page.clock.fastForward(60000);await page.clock.runFor(32);await expect(page.locator('.kids-details')).toBeVisible();
- const events=await page.evaluate(()=>(window.dataLayer??[]).map(e=>Array.from(e as ArrayLike<any>)).filter(([c,n,p])=>c==='event'&&p?.practice_id==='flower-candle'));
- expect(events.filter(e=>e[1]==='practice_started')).toHaveLength(2);expect(events.filter(e=>e[1]==='practice_stopped')).toHaveLength(1);expect(events.filter(e=>e[1]==='practice_completed')).toHaveLength(1);
- expect(events.every(e=>e[2].practice_name==='Flower & Candle')).toBe(true);
+ expect(await page.evaluate(()=>window.dataLayer)).toBeUndefined();
+ await expect(page.locator('#breath-flow-ga4')).toHaveCount(0);
 });

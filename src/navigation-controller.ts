@@ -16,6 +16,10 @@ interface Callbacks {
   restore(view: SetupScreen, draft?: NavigationDraft): void;
 }
 interface State { screen: Screen; exitPending: boolean; settling: boolean }
+interface DocumentNavigation {
+  initial?: SetupScreen;
+  allows?: (view: Screen) => boolean;
+}
 const isSelected = (s: Screen) => s.name === "home" && s.mode === "selected";
 const isChooser = (s: Screen) => s.name === "home" && s.mode !== "selected";
 const freshId = () => `bf-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -35,14 +39,16 @@ export class NavigationController {
   private approvedTarget?: NavigationEntry;
   private callbacks: Callbacks;
   private host: NavigationHost;
-  constructor(host: NavigationHost, callbacks: Callbacks, restored?: NavigationSnapshot) {
+  private documentNavigation: DocumentNavigation;
+  constructor(host: NavigationHost, callbacks: Callbacks, restored?: NavigationSnapshot, documentNavigation: DocumentNavigation = {}) {
     this.host = host;
     this.callbacks = callbacks;
+    this.documentNavigation = documentNavigation;
     const existing = readEntry(host.history.state?.[navigationKey]);
     // A fresh document resets presentation, not the browser's existing chain.
     // Retaining its indices lets Back/Forward reach pre-reload app entries safely.
     this.current = restored?.current ?? {
-      owner: existing?.owner ?? freshId(), index: existing?.index ?? 0, view: { ...chooser },
+      owner: existing?.owner ?? freshId(), index: existing?.index ?? 0, view: documentNavigation.initial ?? { ...chooser },
     };
     for (const e of restored?.entries ?? []) this.entries.set(e.index, e);
     // A document reload cannot revive a running engine, even from an update snapshot.
@@ -52,6 +58,7 @@ export class NavigationController {
   }
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   getSnapshot = () => this.state;
+  atStart = () => this.current.index === 0;
   private publish(exitPending = this.state.exitPending, settling = this.state.settling) {
     this.state = { screen: this.current.view, exitPending, settling };
     this.listeners.forEach(fn => fn());
@@ -124,7 +131,7 @@ export class NavigationController {
   private pop: EventListener = () => {
     const target = this.actual();
     // Do not trap foreign history or create sentinel entries at root Home.
-    if (!target || target.owner !== this.current.owner) return;
+    if (!target || target.owner !== this.current.owner || this.documentNavigation.allows?.(target.view) === false) return;
     this.entries.set(target.index, target);
     if (this.approvedTarget) {
       if (target.index === this.approvedTarget.index) {
@@ -170,15 +177,21 @@ export class NavigationController {
   filterLibrary = (filter: import("./practices.ts").LibraryFilter) => {
     if (this.current.view.name !== "library" || this.pendingTarget || this.state.settling) return;
     const view: SetupScreen = filter === "all" ? {name:"library"} : {name:"library",filter};
+    if (this.documentNavigation.allows?.(view) === false) return;
     this.current = {...this.current,view};this.entries.set(this.current.index,this.current);
     this.write(this.current);this.publish();
   };
   open = (view: SetupScreen, draft?: NavigationDraft) => {
-    if (this.pendingTarget || this.state.settling) return;
+    if (this.pendingTarget || this.state.settling || this.documentNavigation.allows?.(view) === false) return;
     if (JSON.stringify(view) === JSON.stringify(this.current.view)) return;
     for (const index of this.entries.keys()) if (index > this.current.index) this.entries.delete(index);
     const entry = { owner: this.current.owner, index: this.current.index + 1, view, draft: readDraft(draft) };
     this.write(entry, true); this.accept(entry);
+  };
+  replace = (view: SetupScreen) => {
+    if (this.pendingTarget || this.state.settling || this.documentNavigation.allows?.(view) === false) return;
+    const entry = { ...this.current, view, draft: undefined };
+    this.write(entry); this.accept(entry);
   };
   beginSession = (draft: NavigationDraft) => {
     if (this.current.view.name === "session") {

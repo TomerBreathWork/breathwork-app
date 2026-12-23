@@ -97,6 +97,7 @@ export function SessionPanel({
           <span
             className="remaining-value"
             dir="ltr"
+            role="timer"
             aria-label={t("sessionTimer")}
           >
             {clockText(Math.ceil(Math.max(0, remaining)))}

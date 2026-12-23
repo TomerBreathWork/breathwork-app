@@ -28,6 +28,11 @@ function detectLanguage(): Language {
 export function useLanguage() {
   const [language, setLanguage] = useState<Language>(detectLanguage);
   useEffect(() => {
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) setLanguage(detectLanguage()); };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
+  useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === "he" ? "rtl" : "ltr";
     document.title = `Breath Flow — ${dictionaries[language].tagline}`;

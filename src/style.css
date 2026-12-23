@@ -47,7 +47,9 @@ button:disabled {
 }
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+a:focus-visible,
+summary:focus-visible {
   outline: 3px solid #19484a;
   outline-offset: 3px;
 }
@@ -1137,6 +1139,8 @@ select:focus-visible {
   font-weight: 500;
   margin: 0;
   flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .help-header button {
   min-width: 64px;
@@ -1157,9 +1161,43 @@ select:focus-visible {
   line-height: 1.7;
 }
 .help-body:focus-visible {
-  outline: 2px solid var(--muted);
+  outline: 2px solid var(--teal);
   outline-offset: -3px;
 }
+.help-documents {
+  margin-block-start: 20px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid #668a7b66;
+}
+.help-documents ul { padding-inline-start: 1.25em; }
+.help-document-link, .analytics-policy-link {
+  min-height: 44px;
+  color: var(--teal);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.analytics-policy-link { display: block; font-size: inherit; }
+.app-document p { white-space: pre-line; }
+.app-document a {
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (max-width: 380px) {
+  .help-dialog[data-showing-document] .help-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .help-dialog[data-showing-document] .help-header button {
+    grid-row: 1;
+    justify-self: end;
+  }
+}
+.kids-welcome .start-button { width: 100%; margin-block-start: 10px; }
 .help-body ol {
   margin: 16px 0;
   padding-inline-start: 22px;
@@ -1221,6 +1259,7 @@ select:focus-visible {
   }
   .phase-row > label:first-child { grid-column: 1 / -1; }
   .session-length { flex-wrap: wrap; }
+  [lang="ja"] .settings-footer .footer-actions { flex-wrap: wrap; }
 }
 /* Safari zooms focused text fields below 16px, causing apparent sideways panning. */
 input[type="number"],
@@ -1416,11 +1455,13 @@ input[type="number"],
 }
 .discovery-back {
   min-height: 44px;
+  min-inline-size: 44px;
   padding: 5px 10px;
   margin-inline-start: -8px;
 }
-.discovery-heading h2:focus {
-  outline: none;
+.discovery-heading h2:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
 }
 .discovery-scroll {
   overflow-y: auto;
@@ -1947,16 +1988,15 @@ input[type="number"],
   flex: 1;
   min-width: 0;
   min-height: 44px;
-  border: 1px solid #19484a45;
+  border: 1px solid #627d72;
   border-radius: 12px;
   padding: 8px;
   color: var(--teal);
-  background: #a6c9c240;
+  background: #faf7f0;
   font-size: .82rem;
 }
 
-.analytics-actions .analytics-primary { background: #45685b; color: #fff; border-color: #45685b; }
-.analytics-actions .analytics-secondary { background: #faf7f0; border-color: #19484a35; }
+.analytics-actions button:hover { background: #e3eee3; }
 .analytics-notice .analytics-footer { font-size: .74rem; margin: 9px 0 0; }
 .analytics-notice > a { font-size: .74rem; }
 [lang="ja"] .analytics-notice h2 { line-break: strict; word-break: normal; overflow-wrap: normal; }

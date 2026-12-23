@@ -1,0 +1,209 @@
+{
+  "language": "en",
+  "direction": "ltr",
+  "lastUpdated": "{{PUBLICATION_DATE}}",
+  "privacy": {
+    "title": "Privacy and Cookie Policy",
+    "intro": "Your privacy matters to me. Breath Flow was created to make breathing practices accessible and enjoyable without requiring registration or personal details. This policy explains what information is stored or collected, who receives it and why, and the choices available to you.",
+    "sections": [
+      {
+        "heading": "1. Who operates the app?",
+        "paragraphs": [
+          "Breath Flow is developed and operated by Tomer Amiel (Tomer Breathwork), the controller of the information for which he is responsible. Contact details are provided at the end of this policy."
+        ]
+      },
+      {
+        "heading": "2. Use without registration",
+        "paragraphs": [
+          "The app does not require an account, name, email address or phone number. It does not request medical information or measure your breathing, heart rate or other bodily metrics. You are not legally required to provide analytics data, and declining analytics does not restrict access to practices."
+        ]
+      },
+      {
+        "heading": "3. Information stored on your device",
+        "paragraphs": [
+          "To operate the app, your language and display preferences, breathing pace and duration settings, sound and voice guidance preferences, children’s practice settings, privacy choice and acknowledgement of the parental guidance are stored on your device.",
+          "Temporary navigation and app-update data, as well as files, images and recordings for offline use, may be stored using browser storage and caching. They remain on your device until updated, deleted or cleared by the browser. You can remove them in your browser’s site data settings; this may reset preferences and require content to be downloaded again."
+        ]
+      },
+      {
+        "heading": "4. Usage measurement with Google Analytics",
+        "paragraphs": [
+          "With your consent, adult-area usage data is provided to Google Analytics to understand how people use the app and improve it. This includes app opens and return visits, screen views, practice selection, starts, completions and stops, practice duration, interface language, contact-link clicks and app installation on supported devices.",
+          "Google may also process browser and visit identifiers, IP addresses to derive geographic location (Google states that GA4 does not retain IP addresses), device and browser characteristics and approximate geographic location. Online identifiers may constitute personal information even without a name. The app does not send names, contact details, message content, individual inhalation or exhalation settings or bodily measurements to Google Analytics. Practice choices may nevertheless indirectly reveal interests or habits.",
+          "Analytics is not intended for diagnosis or personal therapeutic profiling, and I do not use it for personalized advertising. Google Signals, Enhanced Measurement and optional account-level sharing for Google product improvement, modelling and business recommendations have been disabled. Access for technical support remains enabled."
+        ]
+      },
+      {
+        "heading": "5. Your choice",
+        "paragraphs": [
+          "Analytics is voluntary. On your first visit you can accept or decline; closing the notice without accepting is not consent. You can use the app without consenting.",
+          "You can change or withdraw consent using the shield icon on app screens where it is available. Withdrawal stops future measurement and removes analytics cookies that the app can delete. It cannot recall requests already sent or automatically erase information already received by Google."
+        ]
+      },
+      {
+        "heading": "6. Cookies and retention",
+        "paragraphs": [
+          "Local storage and caching support app operation even without analytics consent. Google Analytics cookies are used for measurement only after consent. The configured cookie lifetime is 90 days; actual lifetime also depends on browser behavior and cookie renewal.",
+          "The Google Analytics account is configured to retain event data for two months and user data for 14 months, without resetting the user-data retention period on new activity. These settings do not necessarily apply to aggregated statistical reports or all information retained by the provider.",
+          "Information provided in a personal enquiry is kept as needed to respond and in accordance with applicable law."
+        ]
+      },
+      {
+        "heading": "7. Privacy in the children’s area",
+        "paragraphs": [
+          "Independent use is intended for adults aged 18 or over. Children’s practices are intended only for use together with a parent or guardian. Google Analytics is not activated in the children’s area and usage data from that area is not sent to it, even if adult-area analytics was accepted. Children are not asked for a name, age, photo or recording. Practice settings and parental acknowledgement are stored only on the device. Hosting and technical requests necessary to operate the app may still involve technical information held by the hosting provider."
+        ]
+      },
+      {
+        "heading": "8. External services and data transfers",
+        "paragraphs": [
+          "GitHub Pages hosts and serves the app. According to GitHub, visitors’ IP addresses are logged for security purposes. Google Analytics measures usage with consent. These providers may process information outside Israel under their terms and applicable law.",
+          "WhatsApp and LINE links let you contact me on your own initiative. Information you choose to provide to the service and to me is used to respond to your enquiry and is also subject to the external service’s policy. Please do not send sensitive medical or personal information that is not necessary for your enquiry.",
+          "More information: Google Privacy Policy – https://policies.google.com/privacy ; Google’s use of information from sites and apps – https://policies.google.com/technologies/partner-sites ; GitHub Privacy Statement – https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement ; WhatsApp – https://www.whatsapp.com/legal/privacy-policy ; LINE – https://www.lycorp.co.jp/en/company/privacypolicy/"
+        ]
+      },
+      {
+        "heading": "9. Your rights",
+        "paragraphs": [
+          "Under applicable law, including sections 13 and 14 of Israel’s Protection of Privacy Law, you may request access to personal information about you and request correction or deletion where the legal conditions are met. You can contact me to exercise these rights. Because there are no user accounts, some analytics data may not be linkable to an individual without additional information. Requests will be considered under applicable law while respecting others’ privacy."
+        ]
+      },
+      {
+        "heading": "10. Policy updates",
+        "paragraphs": [
+          "This policy may change as the app develops or legal requirements change. The current version will be available in the app. If measurement changes materially, a notice will be shown and renewed consent requested where required."
+        ]
+      },
+      {
+        "heading": "11. Contact",
+        "paragraphs": [
+          "Tomer Amiel | Breath Flow · Tomer Breathwork\nEmail: Tomer30@gmail.com\nPhone: +972-50-9266969"
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Terms of Use",
+    "intro": "Welcome to Breath Flow. The app was created to make a range of breathing practices accessible and help you bring them into everyday life, at a pace and in a way that suit you.",
+    "sections": [
+      {
+        "heading": "1. Purpose of the app",
+        "paragraphs": [
+          "Breath Flow is a tool for independent breathing practice, learning about breathing techniques and developing awareness of breath and body. It is intended for personal practice and may support practice between sessions with professionals. It is free to use without registration."
+        ]
+      },
+      {
+        "heading": "2. Breathing practice and professional care",
+        "paragraphs": [
+          "The information and practices are intended for guidance, practice and learning. The app does not provide medical or mental health diagnosis or treatment and is not a substitute for individualized advice, diagnosis or care. Effects may vary by person and circumstance."
+        ]
+      },
+      {
+        "heading": "3. Safe and attentive practice",
+        "paragraphs": [
+          "Before practicing, read the instructions and safety guidance under “How to Use”. Choose a safe, comfortable setting, avoid unnecessary effort, and adjust the pace and duration to how you feel. Shorten or skip breath holds if uncomfortable.",
+          "Do not practice while driving, in water or during activities where changes in concentration or sensation could endanger you or others. If you experience dizziness, weakness, a sensation of suffocation, pain or distress, stop and return to natural breathing. Seek medical assistance for unusual, severe or persistent symptoms.",
+          "If you are pregnant, have a medical or mental health condition that could be affected by breathing practices, or are unsure whether a practice is suitable, consult an appropriate professional first. Breath holds and fast breathing patterns are not necessarily suitable for everyone. There is no need to finish a practice that does not feel right for you."
+        ]
+      },
+      {
+        "heading": "4. Age and practicing with children",
+        "paragraphs": [
+          "Independent use is intended for adults aged 18 and over. The children’s area is intended for shared practice with a parent or guardian accompanying the child throughout. Adapt the practice to the child’s age, abilities, condition and feelings. Let the child choose whether to participate, avoid effort or pressure, and allow them to stop at any time. Acknowledging the guidance does not verify age or identity."
+        ]
+      },
+      {
+        "heading": "5. Sharing and professional use",
+        "paragraphs": [
+          "You are welcome to share the app link with friends, family, clients and workshop participants. Professionals may use it as a supporting tool in line with their training, professional judgment and participants’ needs."
+        ]
+      },
+      {
+        "heading": "6. Copyright",
+        "paragraphs": [
+          "The design, original content and unique components are protected under applicable intellectual property law. You may use the app and share its link. Do not copy, redistribute or sell protected components without appropriate permission, except as permitted by law. This does not restrict breathing techniques in the public domain."
+        ]
+      },
+      {
+        "heading": "7. Availability and updates",
+        "paragraphs": [
+          "Breath Flow continues to develop. Practices and content may be added or changed, and temporary faults or interruptions may occur."
+        ]
+      },
+      {
+        "heading": "8. Privacy",
+        "paragraphs": [
+          "Information about usage measurement, cookies, local storage and your choices is available in the Privacy and Cookie Policy."
+        ]
+      },
+      {
+        "heading": "9. Responsibility",
+        "paragraphs": [
+          "Choose the practice, pace and duration according to your individual circumstances and the safety guidance. Nothing in these terms limits users’ rights or the operator’s responsibilities under applicable law."
+        ]
+      },
+      {
+        "heading": "10. Contact",
+        "paragraphs": [
+          "Questions, feedback and suggestions are welcome.\nTomer Amiel | Breath Flow · Tomer Breathwork\nEmail: Tomer30@gmail.com\nPhone: +972-50-9266969"
+        ]
+      }
+    ]
+  },
+  "accessibility": {
+    "title": "Accessibility Statement",
+    "intro": "I want everyone to be able to explore breathing and practice in an accessible, comfortable way that suits their abilities and individual needs. Breath Flow was developed with accessibility in mind, aiming to meet Israel’s Equal Rights for Persons with Disabilities (Service Accessibility Adjustments) Regulations, 2013, and Israeli Standard SI 5568 at level AA, to the extent applicable.",
+    "sections": [
+      {
+        "heading": "Accessibility features",
+        "paragraphs": [
+          "Keyboard navigation, visible focus indicators and focus management when dialogs open and close are supported. The interface uses semantic controls, headings and accessible labels.",
+          "The layout adapts to different screen sizes and supports text enlargement. A 320×568 viewport with simulated 200% text enlargement was tested in Chromium, and the Japanese interface issues found were fixed in this version.",
+          "The app supports Hebrew, English and Japanese, with the interface language and text direction defined. Some components reduce motion in response to system preferences."
+        ]
+      },
+      {
+        "heading": "Accessibility during breathing practices",
+        "paragraphs": [
+          "Practices combine written instructions and visual guidance, with sounds and voice guidance in some practices. You can pause, resume or end a practice, and adjust the pace and duration where supported. There is no need to finish a practice that is not right for you."
+        ]
+      },
+      {
+        "heading": "Testing and known limitations",
+        "paragraphs": [
+          "During development, automated, keyboard and display tests were performed in Chromium in all three languages. This does not certify full compliance with the standard.",
+          "Testing with screen readers, Safari and physical devices, contrast checks across all background combinations, and full accessibility evaluation of voice guidance and animations are not yet complete. Some components may not yet meet every accessibility need.",
+          "Links to WhatsApp, LINE and other external services lead to services outside my control; their accessibility also depends on their operators."
+        ]
+      },
+      {
+        "heading": "Encountered a difficulty? I would like to hear from you",
+        "paragraphs": [
+          "If anything in the app is inaccessible to you, or an adjustment could help, please contact me. If comfortable, mention the screen, device and difficulty you encountered. I would like to understand your request and explore how to address it.\nTomer Amiel | Breath Flow · Tomer Breathwork\nEmail: Tomer30@gmail.com\nPhone: +972-50-9266969"
+        ]
+      }
+    ]
+  },
+  "ui": {
+    "helpLinksHeading": "More information",
+    "privacyLink": "Privacy and Cookie Policy",
+    "termsLink": "Terms of Use",
+    "accessibilityLink": "Accessibility Statement",
+    "backToHelp": "Back to How to Use",
+    "kidsTitle": "Let’s breathe together",
+    "kidsIntro": "A space to play, explore, and notice our breathing.",
+    "kidsRule": "Children’s breathing practices are intended to be done together with a parent or guardian only.",
+    "kidsGuidance": "Follow your child’s pace, keep the breathing gentle, and let them stop at any time.",
+    "kidsAccept": "I’ve read this. Let’s begin",
+    "consentTitle": "Help us improve 🌿",
+    "consentBody": "May we measure how Breath Flow is used with Google Analytics? This helps us understand how many people return and which breathing practices are selected and completed. Analytics includes a browser identifier and technical information, but no names or contact details.",
+    "consentKids": "No usage analytics is collected in the children’s area.",
+    "consentChoice": "Your choice. You can use the app without consenting and change your choice at any time.",
+    "consentOwnPolicy": "Breath Flow Privacy Policy",
+    "consentGooglePolicy": "Google’s Privacy Policy",
+    "consentAllow": "Allow",
+    "consentDecline": "No thanks",
+    "consentClose": "Close",
+    "lastUpdatedLabel": "Last updated"
+  }
+}

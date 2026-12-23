@@ -19,7 +19,7 @@ export function FlowerCandleIntroduction({t,language,settings,patch,start,back,p
   const narration=useRecordedIntroduction(language,start,onNarrationBusy,unlockAudio);
   return <main className="discovery-panel glass-panel kids-details settings-panel" data-practice-detail="flower-candle" aria-label={t('kidsTitle')} tabIndex={-1}>
     <div className="discovery-heading">
-      {back && <button className="text-button discovery-back" onClick={()=>{narration.controller.cancel();back();}}><CompactLabel>{t('goBack')}</CompactLabel></button>}
+      {back && <button type="button" className="text-button discovery-back" onClick={()=>{narration.controller.cancel();back();}}>{t('goBack')}</button>}
       <h2 tabIndex={-1}>{t('kidsTitle')}</h2>
     </div>
     <div className="discovery-scroll kids-intro-content">

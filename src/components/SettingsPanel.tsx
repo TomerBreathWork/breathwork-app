@@ -22,6 +22,7 @@ interface Props {
   preparing: boolean;
   start: () => void;
   explore: () => void;
+  onHelp: () => void;
 }
 export function SettingsPanel({
   t,
@@ -37,6 +38,7 @@ export function SettingsPanel({
   preparing,
   start,
   explore,
+  onHelp,
 }: Props) {
   const [editing, setEditing] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -124,7 +126,7 @@ export function SettingsPanel({
           </> : <CompactLabel>{t("exploreMore")}</CompactLabel>}
         </button>
       </div>
-      <SettingsFooter t={t} language={language} />
+      <SettingsFooter t={t} language={language} onHelp={onHelp} />
     </main>
   );
 }

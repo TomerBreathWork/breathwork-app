@@ -3,7 +3,6 @@ import { useRef, useState } from "react";
 import type { Language, Translator } from "../i18n";
 import { publicAppUrl, contactUrl } from "../links";
 import { Icon } from "./Icons";
-import { HelpDialog } from "./HelpDialog";
 import { analytics } from "../analytics";
 const helpSeenKey = "breath-flow-help-seen";
 let helpOpenedThisVisit = false;
@@ -15,10 +14,9 @@ function firstVisitAttention() {
     return true;
   }
 }
-export function SettingsFooter({ t, language }: { t: Translator; language: Language }) {
+export function SettingsFooter({ t, language, onHelp }: { t: Translator; language: Language; onHelp: () => void }) {
   const [attention, setAttention] = useState(firstVisitAttention);
-  const [help, setHelp] = useState(false),
-    [fallback, setFallback] = useState(false),
+  const [fallback, setFallback] = useState(false),
     [sharing, setSharing] = useState(false),
     [status, setStatus] = useState<"linkCopied" | "copyManually" | "">("");
   const link = useRef<HTMLInputElement>(null);
@@ -61,7 +59,7 @@ export function SettingsFooter({ t, language }: { t: Translator; language: Langu
     }
   }
   return (
-    <footer className="settings-footer" aria-label={t("footerActions")}>
+    <footer className="settings-footer" role="group" aria-label={t("footerActions")}>
       <div className="footer-actions">
         <button
           type="button"
@@ -91,7 +89,7 @@ export function SettingsFooter({ t, language }: { t: Translator; language: Langu
             try {
               localStorage.setItem(helpSeenKey, "1");
             } catch { /* Keep the current visit calm even with restricted storage. */ }
-            setHelp(true);
+            onHelp();
           }}
         >
           <Icon name="help" />
@@ -121,7 +119,6 @@ export function SettingsFooter({ t, language }: { t: Translator; language: Langu
       <p className="footer-status" role="status">
         {status ? t(status) : ""}
       </p>
-      {help && <HelpDialog t={t} onClose={() => setHelp(false)} />}
     </footer>
   );
 }
