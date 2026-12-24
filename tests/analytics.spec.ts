@@ -1,10 +1,11 @@
+import { preAcknowledgedStorage } from "./first-practice-fixture";
 import { test, expect, type Page } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import he from '../src/locales/he.json' with { type: 'json' };
 import ja from '../src/locales/ja.json' with { type: 'json' };
 import { ANALYTICS_CONSENT_KEY, GA_MEASUREMENT_ID } from '../src/analytics';
 
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ storageState: preAcknowledgedStorage });
 test.skip(process.env.PLAYWRIGHT_TEST_PRODUCTION !== '1', 'Analytics only runs in production builds.');
 const calls = (page: Page) => page.evaluate(() => (window.dataLayer ?? []).map(value => Array.from(value as ArrayLike<any>)));
 const events = async (page: Page, name?: string) => (await calls(page)).filter(([command, event]) => command === 'event' && (!name || event === name));

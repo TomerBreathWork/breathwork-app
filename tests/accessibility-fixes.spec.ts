@@ -1,9 +1,10 @@
+import { preAcknowledgedStorage } from "./first-practice-fixture";
 import { test, expect, type Page } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import he from '../src/locales/he.json' with { type: 'json' };
 import ja from '../src/locales/ja.json' with { type: 'json' };
 
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ storageState: preAcknowledgedStorage });
 const sizes = [[320, 568], [360, 640], [375, 812], [390, 844], [1280, 900]] as const;
 async function open(page: Page, language: string, consent?: string) {
   await page.addInitScript(({ language, consent }) => {

@@ -47,6 +47,8 @@ import { AnalyticsConsent } from "./components/AnalyticsConsent";
 import { HelpDialog } from "./components/HelpDialog";
 import { appDocumentContent, type AppDocumentId } from "./app-documents";
 import { KidsWelcomeDialog } from "./components/KidsWelcomeDialog";
+import { FirstPracticeDialog } from "./components/FirstPracticeDialog";
+import { useFirstPracticeGate } from "./useFirstPracticeGate";
 import { hasReadKidsWelcome, rememberKidsWelcome } from "./kids-welcome";
 import { analytics, type AnalyticsView } from "./analytics";
 import "./style.css";
@@ -168,18 +170,19 @@ function App() {
     window.addEventListener("pageshow", refreshPreferences);
     return () => window.removeEventListener("pageshow", refreshPreferences);
   }, []);
-  const { offlineStatus, beginPractice } = useOfflineSupport(
-    narrationBusy || session.status === "running" || session.status === "paused" || navigation.settling || navigation.exitPending,
-    adultSettings,
-    navigation.snapshotForUpdate,
-  );
-
   const practiceBackground = kidsSelected ? settingsBackground : background;
   const valid =
     validConfiguredRhythm(settings.rhythm) &&
     Number.isFinite(settings.minutes) &&
     settings.minutes >= 1 &&
     settings.minutes <= 120;
+  const canStart = valid && (!kidsSelected || kidsWelcomeRead) && !navigation.settling && !navigation.exitPending;
+  const firstPractice = useFirstPracticeGate(navigation.screen, settings, canStart, launchPractice);
+  const { offlineStatus, beginPractice } = useOfflineSupport(
+    firstPractice.open || narrationBusy || session.status === "running" || session.status === "paused" || navigation.settling || navigation.exitPending,
+    adultSettings,
+    navigation.snapshotForUpdate,
+  );
   useEffect(() => {
     if (validConfiguredRhythm(adultSettings.rhythm) && Number.isFinite(adultSettings.minutes) && adultSettings.minutes >= 1 && adultSettings.minutes <= 120)
       try { localStorage.setItem("still-settings",JSON.stringify(adultSettings)); } catch {}
@@ -215,8 +218,8 @@ function App() {
         : next;
     });
   }
-  async function start() {
-    if (!valid || (kidsSelected && !kidsWelcomeRead)) return;
+  function launchPractice() {
+    if (!canStart) return;
     // Close the update/reload race before React commits the running screen.
     beginPractice();
     if (session.start()) {
@@ -224,6 +227,7 @@ function App() {
       if (!kidsSelected) selectBackground(settings.background, true);
     }
   }
+  function start() { firstPractice.request(); }
   function onPreset(key: PresetKey) {
     if (choosingPractice || settings.practiceId !== practiceForPreset(key))
       analytics.selectPractice(practiceForPreset(key), language);
@@ -346,6 +350,8 @@ function App() {
         initialDocument={helpView === "consent" ? "privacy" : helpView === "help" ? undefined : helpView}
         fromConsent={helpView === "consent"} onClose={closeHelp} />}
       {showKidsWelcome && <KidsWelcomeDialog t={t} accept={acceptKidsWelcome} back={closeKidsWelcome} />}
+      {firstPractice.open && <FirstPracticeDialog key={language} language={language} t={t}
+        onClose={firstPractice.cancel} onConfirm={firstPractice.confirm} />}
       <InstallInvitation t={t} home={!active && navigation.screen.name === "home"} privacyOpen={privacyOpen} />
       {navigation.exitPending && <SessionExitDialog t={t} stay={navigation.stay} end={navigation.endSession} settling={navigation.settling} />}
       <div className="app-view">
@@ -368,17 +374,17 @@ function App() {
           />
         ) : !active && navigation.screen.name === "details" && navigation.screen.id === "magic-balloon" ? (
           <MagicBalloonIntroduction t={t} language={language} settings={settings} patch={patch}
-            back={back} start={() => void start()} preparing={session.preparing}
+            back={back} start={start} requestStart={firstPractice.request} preparing={session.preparing}
             onNarrationBusy={value => { if (value) beginPractice(); setNarrationBusy(value); }}
             unlockAudio={() => { session.cancelPreparation(); void session.unlockAudio(); }} />
         ) : !active && navigation.screen.name === "details" && navigation.screen.id === "bee-breathing" ? (
           <BeeIntroduction t={t} language={language} settings={settings} patch={patch}
-            back={back} start={()=>void start()} preparing={session.preparing}
+            back={back} start={start} requestStart={firstPractice.request} preparing={session.preparing}
             onNarrationBusy={value=>{if(value)beginPractice();setNarrationBusy(value);}}
             unlockAudio={()=>{session.cancelPreparation();void session.unlockAudio();}}/>
         ) : !active && navigation.screen.name === "details" && navigation.screen.id === "flower-candle" ? (
           <FlowerCandleIntroduction t={t} language={language} settings={settings} patch={patch}
-            back={back} start={() => void start()} preparing={session.preparing}
+            back={back} start={start} requestStart={firstPractice.request} preparing={session.preparing}
             onNarrationBusy={value=>{if(value)beginPractice();setNarrationBusy(value);}}
             unlockAudio={()=>{session.cancelPreparation();void session.unlockAudio();}} />
         ) : !active && navigation.screen.name === "details" ? (

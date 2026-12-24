@@ -1,0 +1,56 @@
+{
+  "lang": "en",
+  "dir": "ltr",
+  "title": "Before your first practice",
+  "readHint": "Read to the end and confirm at the bottom.",
+  "intro": [
+    "Breathing is a natural and powerful tool that can support self-regulation, relaxation, alertness and vitality.",
+    "I’m happy to share a range of practices to help you get to know your breath and bring breathing practice into your everyday life.",
+    "I recommend using the app as part of a guided process with a qualified breathwork practitioner, or following their guidance."
+  ],
+  "sections": [
+    {
+      "id": "safety",
+      "title": "Safety guidelines",
+      "paragraphs": [
+        "If you have an existing medical condition or are unsure whether the practice is suitable for you, consult a healthcare professional familiar with your condition before starting.",
+        "Practice in a safe place and a comfortable position. Do not practice while driving, swimming, in water, diving, or during any activity where changes in concentration or sensation could put you or others at risk.",
+        "If you experience discomfort, such as dizziness, weakness or distress, stop the practice and return to natural breathing. Seek medical help if needed.",
+        "The practices in this app are intended for mindful breathing, self-regulation and personal well-being. They are not a substitute for medical advice, diagnosis or treatment."
+      ]
+    },
+    {
+      "id": "remember",
+      "title": "Important to remember",
+      "paragraphs": [
+        "Practice gently and without strain. Your breathing should feel natural, comfortable and pleasant.",
+        "There is no need to inhale or exhale forcefully, or hold your breath beyond what feels comfortable.",
+        "You can shorten the timings, skip breath holds or return to natural breathing at any time.",
+        "The aim is not to perform the practice perfectly, but to find a breathing rhythm that suits you."
+      ]
+    },
+    {
+      "id": "instructions",
+      "title": "How to use the app",
+      "steps": [
+        "Choose a breathing rhythm and practice duration that suit you.",
+        "At the start of the practice, you will have three quiet seconds to gently breathe out.",
+        "Then follow the movement of the water and the sounds, breathing at a pace that feels comfortable.",
+        "You can pause or stop the practice at any time."
+      ]
+    },
+    {
+      "id": "contact",
+      "title": "I'm here beyond the app, too",
+      "paragraphs": [
+        "If you have questions about the practice or would like to deepen your connection with your breath, you are welcome to contact me.",
+        "I'll be happy to help as best I can, offer individual support and sessions, or help you find a breathwork practitioner in your area."
+      ],
+      "signature": "Tomer Amiel",
+      "linkLabel": "Contact me"
+    }
+  ],
+  "footer": "You can revisit the safety guidelines, practice instructions and terms of use at any time through “How to use” in the app.",
+  "confirm": "I've read and understood. Let's begin",
+  "back": "Back"
+}

@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { join, resolve, sep } from "node:path";
 import en from "../src/locales/en.json" with { type: "json" };
 import ja from "../src/locales/ja.json" with { type: "json" };
+import { firstPracticeKey, firstPracticeValue } from "../src/first-practice-acknowledgement";
 
 // Serve two real production precaches without rebuilding/dist mutation during
 // concurrent tests. The two document revisions change together on deployment.
@@ -97,7 +98,10 @@ const test = base.extend<{ site: Site }>({
 test.use({ serviceWorkers: "allow", viewport: { width: 375, height: 812 } });
 test.beforeEach(async ({ context }) => {
   // These fixtures serve on random origins outside the default storage state.
-  await context.addInitScript(() => localStorage.setItem("breath-flow-kids-welcome-v1", "1"));
+  await context.addInitScript(({ key, value }) => {
+    localStorage.setItem("breath-flow-kids-welcome-v1", "1");
+    localStorage.setItem(key, value);
+  }, { key: firstPracticeKey, value: firstPracticeValue });
 });
 test.skip(
   process.env.PLAYWRIGHT_TEST_PRODUCTION !== "1",

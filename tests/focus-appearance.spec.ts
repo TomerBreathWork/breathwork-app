@@ -1,3 +1,4 @@
+import { preAcknowledgedStorage } from "./first-practice-fixture";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import en from "../src/locales/en.json" with { type: "json" };
 import he from "../src/locales/he.json" with { type: "json" };
@@ -34,7 +35,7 @@ async function prepareAndBreathe(page: Page, input: Input, start: Locator) {
   await announced(session);
 }
 
-test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 375, height: 812 } });
+test.use({ storageState: preAcknowledgedStorage, viewport: { width: 375, height: 812 } });
 test.describe.configure({ mode: "parallel" });
 
 for (const input of ["mouse", "touch", "keyboard"] as const) {

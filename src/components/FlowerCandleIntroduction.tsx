@@ -1,5 +1,5 @@
 import { KidsParentInformation, KidsComfort } from './KidsParentInformation';
-import { RecordedIntroductionControls } from './RecordedIntroductionControls';
+import { RecordedIntroductionControls, RecordedIntroductionStart } from './RecordedIntroductionControls';
 import { useRef } from 'react';
 import type { Language, Translator } from '../i18n';
 import type { Settings } from '../settings';
@@ -7,13 +7,13 @@ import { FlowerCandleStill } from '../prototypes/FlowerCandleCircle';
 import { flowerCandleRhythm } from '../flower-candle';
 import { SessionLength } from './BreathingControls';
 import { CompactLabel } from './CompactLabel';
-import { Icon } from './Icons';
 import { useRecordedIntroduction } from '../useRecordedIntroduction';
+import type { RequestPracticeStart } from '../useFirstPracticeGate';
 
 /** Static instructions and a single Start boundary; narration can attach later. */
-export function FlowerCandleIntroduction({t,language,settings,patch,start,back,preparing=false,onNarrationBusy,unlockAudio}: {
+export function FlowerCandleIntroduction({t,language,settings,patch,start,requestStart,back,preparing=false,onNarrationBusy,unlockAudio}: {
   t:Translator;language:Language;settings:Settings;patch:(p:Partial<Settings>)=>void;
-  start:()=>void;back?:()=>void;preparing?:boolean;onNarrationBusy?:(value:boolean)=>void;unlockAudio?:()=>void;
+  start:()=>void;requestStart:RequestPracticeStart;back?:()=>void;preparing?:boolean;onNarrationBusy?:(value:boolean)=>void;unlockAudio?:()=>void;
 }) {
   const primary=useRef<HTMLButtonElement>(null);
   const narration=useRecordedIntroduction(language,start,onNarrationBusy,unlockAudio);
@@ -44,7 +44,7 @@ export function FlowerCandleIntroduction({t,language,settings,patch,start,back,p
       <KidsParentInformation t={t} body="flowerParentBody" />
       <KidsComfort t={t} />
     </div>
-    <button ref={primary} type="button" className="start-button" onClick={narration.active?narration.controller.skip:narration.status==='error'?narration.controller.continueWithout:narration.controller.start} disabled={!narration.active && preparing}><Icon name="play" /><CompactLabel>{t(narration.active?'kidsSkipIntroduction':narration.status==='error'?'kidsStartWithoutIntroduction':'start')}</CompactLabel></button>
+    <RecordedIntroductionStart narration={narration} t={t} primary={primary} preparing={preparing} requestStart={requestStart} />
     <span className="sr-only" lang={language}>{t('finishHint')}</span>
   </main>;
 }

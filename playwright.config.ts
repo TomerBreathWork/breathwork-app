@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
+import { firstPracticeKey, firstPracticeValue } from './src/first-practice-acknowledgement';
 
 const production = process.env.PLAYWRIGHT_TEST_PRODUCTION === '1';
 const url = 'http://127.0.0.1:5174/breathwork-app/';
@@ -12,6 +13,7 @@ export default defineConfig({
     storageState: { cookies: [], origins: [{ origin: "http://127.0.0.1:5174", localStorage: [
       { name: "breath-flow-analytics-consent", value: "denied" },
       { name: "breath-flow-kids-welcome-v1", value: "1" },
+      { name: firstPracticeKey, value: firstPracticeValue },
     ] }] },
     // Existing network-mocking tests exercise application logic directly. The
     // dedicated production PWA suite explicitly enables real service workers.

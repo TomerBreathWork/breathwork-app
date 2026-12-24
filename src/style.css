@@ -1161,6 +1161,65 @@ summary:focus-visible {
 .help-dialog:not(.kids-welcome, [data-showing-document]) .help-header > button {
   margin-inline-start: auto;
 }
+.first-practice-header {
+  flex: none;
+  border-block-end: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+}
+.first-practice-header > p {
+  margin: 0;
+  padding: 0 20px 12px;
+  font-size: .88rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+.first-practice-dialog .first-practice-body {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.first-practice-content {
+  padding-block-start: 14px;
+}
+.first-practice-content p {
+  margin: 0 0 .85em;
+}
+.first-practice-content h3 {
+  margin: 0 0 .45em;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.first-practice-content section {
+  margin-block: 1.2em;
+}
+.first-practice-content ol {
+  margin: 0;
+  padding-inline-start: 1.5em;
+}
+.first-practice-content li + li {
+  margin-block-start: .35em;
+}
+.first-practice-contact {
+  padding: 14px;
+  background: color-mix(in srgb, var(--aqua) 23%, var(--ivory));
+  border-radius: 14px;
+}
+.first-practice-content .first-practice-signature {
+  font-weight: 600;
+  margin-block-end: .25em;
+}
+.first-practice-contact a,
+.first-practice-footer .text-button {
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.first-practice-confirm {
+  width: 100%;
+}
+.first-practice-confirm:disabled {
+  cursor: default;
+}
 .help-body {
   min-height: 0;
   overflow-y: auto;

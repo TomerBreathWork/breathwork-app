@@ -5,13 +5,13 @@ import {beeIntroductionStep,type BeeIntroductionStep} from '../bee-introduction'
 import {beeRhythm} from '../bee-breathing';
 import {useRecordedIntroduction} from '../useRecordedIntroduction';
 import {BeeArtwork,type BeeArtworkKind} from './BeeArtwork';
-import {RecordedIntroductionControls} from './RecordedIntroductionControls';
+import {RecordedIntroductionControls,RecordedIntroductionStart} from './RecordedIntroductionControls';
 import {KidsParentInformation,KidsComfort} from './KidsParentInformation';
 import {CompactLabel} from './CompactLabel';
 import {SessionLength} from './BreathingControls';
-import {Icon} from './Icons';
-export function BeeIntroduction({t,language,settings,patch,start,back,preparing=false,onNarrationBusy,unlockAudio}:{
- t:Translator;language:Language;settings:Settings;patch:(p:Partial<Settings>)=>void;start:()=>void;back:()=>void;
+import type {RequestPracticeStart} from '../useFirstPracticeGate';
+export function BeeIntroduction({t,language,settings,patch,start,requestStart,back,preparing=false,onNarrationBusy,unlockAudio}:{
+ t:Translator;language:Language;settings:Settings;patch:(p:Partial<Settings>)=>void;start:()=>void;requestStart:RequestPracticeStart;back:()=>void;
  preparing?:boolean;onNarrationBusy?:(value:boolean)=>void;unlockAudio?:()=>void;
 }){
  const primary=useRef<HTMLButtonElement>(null);
@@ -41,8 +41,6 @@ export function BeeIntroduction({t,language,settings,patch,start,back,preparing=
    <KidsComfort t={t}/>
    </div>
   </div>
-  <button ref={primary} type="button" className="start-button" disabled={!narration.active&&preparing} onClick={narration.active?narration.controller.skip:narration.status==='error'?narration.controller.continueWithout:narration.controller.start}>
-   <Icon name="play"/><CompactLabel>{t(narration.active?'kidsSkipIntroduction':narration.status==='error'?'kidsStartWithoutIntroduction':'start')}</CompactLabel>
-  </button>
+  <RecordedIntroductionStart narration={narration} t={t} primary={primary} preparing={preparing} requestStart={requestStart}/>
  </main>;
 }

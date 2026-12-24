@@ -1,10 +1,11 @@
+import { preAcknowledgedStorage } from "./first-practice-fixture";
 import { test, expect, type Page } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import he from '../src/locales/he.json' with { type: 'json' };
 import ja from '../src/locales/ja.json' with { type: 'json' };
 import { configureBreathing } from './configure-breathing';
 
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ storageState: preAcknowledgedStorage });
 async function setup(page: Page, options: { language?: string; consent?: string; eligible?: boolean; native?: boolean; outcome?: string; ua?: string; standalone?: boolean } = {}) {
   await page.addInitScript(options => {
     localStorage.setItem('breath-flow-language', options.language ?? 'en');

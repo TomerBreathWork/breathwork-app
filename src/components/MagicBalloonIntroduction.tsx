@@ -3,20 +3,21 @@ import type { Language, Translator } from "../i18n";
 import type { Settings } from "../settings";
 import { magicBalloonLimits } from "../magic-balloon";
 import { useRecordedIntroduction } from "../useRecordedIntroduction";
-import { CompactLabel } from "./CompactLabel";
 import { SessionLength } from "./BreathingControls";
-import { Icon } from "./Icons";
 import { MagicBalloonStill } from "./MagicBalloonArtwork";
-import { RecordedIntroductionControls } from "./RecordedIntroductionControls";
+import { RecordedIntroductionControls, RecordedIntroductionStart } from "./RecordedIntroductionControls";
+import { hasFirstPracticeAcknowledgement } from "../first-practice-acknowledgement";
+import type { RequestPracticeStart } from "../useFirstPracticeGate";
 
 export function MagicBalloonIntroduction({
-  t, language, settings, patch, start, back, preparing, onNarrationBusy, unlockAudio,
+  t, language, settings, patch, start, requestStart, back, preparing, onNarrationBusy, unlockAudio,
 }: {
   t: Translator;
   language: Language;
   settings: Settings;
   patch: (value: Partial<Settings>) => void;
   start: () => void;
+  requestStart: RequestPracticeStart;
   back: () => void;
   preparing: boolean;
   onNarrationBusy: (value: boolean) => void;
@@ -26,7 +27,7 @@ export function MagicBalloonIntroduction({
   const narration = useRecordedIntroduction(language, start, onNarrationBusy, unlockAudio, "magic-balloon");
   const { controller } = narration;
   useEffect(() => {
-    if (language === "he") controller.playOnFirstVisit();
+    if (language === "he" && hasFirstPracticeAcknowledgement()) controller.playOnFirstVisit();
   }, [controller, language]);
 
   return <main className="discovery-panel glass-panel kids-details magic-balloon-details settings-panel"
@@ -83,10 +84,6 @@ export function MagicBalloonIntroduction({
         </details>
       </div>
     </div>
-    <button ref={primary} type="button" className="start-button" disabled={!narration.active && preparing}
-      onClick={narration.active ? controller.skip : narration.status === "error" ? controller.continueWithout : controller.start}>
-      <Icon name="play" />
-      <CompactLabel>{t(narration.active ? "kidsSkipIntroduction" : narration.status === "error" ? "kidsStartWithoutIntroduction" : "start")}</CompactLabel>
-    </button>
+    <RecordedIntroductionStart narration={narration} t={t} primary={primary} preparing={preparing} requestStart={requestStart} />
   </main>;
 }

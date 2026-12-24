@@ -9,6 +9,7 @@ import { magicBalloonSoundSet } from "./magic-balloon-audio";
 import type { Settings } from "./settings";
 import type { TranslationKey } from "./i18n";
 import { analytics, type PracticeAnalytics } from "./analytics";
+import { hasFirstPracticeAcknowledgement } from "./first-practice-acknowledgement";
 export type SessionStatus = "idle" | "running" | "paused" | "completed";
 const balloonSounds = magicBalloonSoundSet(soundSets[0]);
 const soundsFor = (practiceId: string) => practiceId === "magic-balloon" ? balloonSounds : soundSets[0];
@@ -191,8 +192,8 @@ export function useBreathingSession(settings: Settings, language = "en") {
     setPreparing(false);
   }
   function start() {
+    if (!timingValid || !hasFirstPracticeAcknowledgement()) return false;
     allowCompletedTails.current = false;
-    if (!timingValid) return false;
     metrics.current?.stop(currentElapsed() / 1000);
     metrics.current = analytics.createPractice(
       current.current.settings.practiceId,
