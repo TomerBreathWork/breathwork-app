@@ -1,6 +1,6 @@
 /* Scoped to the local prototype; adult screens retain their incumbent styles. */
 .kids-prototype { background: #f6f1e8; }
-.kids-prototype .scenery { opacity: .18; }
+.kids-prototype .scenery { opacity: var(--kids-scenery-opacity); }
 .kids-prototype .scene-overlay { background: #f6f1e840; }
 .kids-prototype .app-view { width: min(100%, 470px); }
 .kids-setup { padding: 20px; border-radius: 20px; background: #f6f1e8d9; display: grid; gap: 10px; }

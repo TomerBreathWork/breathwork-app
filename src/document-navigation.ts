@@ -26,6 +26,15 @@ export function crossDocument(view: SetupScreen, replace: boolean, backSteps: nu
   } catch { /* The destination still has a safe library or Home fallback. */ }
   const target = import.meta.env.BASE_URL + (isKidsScreen(view) ? "kids.html" : "");
   const path = prototype ? target + "?prototype=flower-candle" : target;
+  if (view.name === "library" && document.querySelector(".practice-list")) {
+    const destination = new URL(path, location.origin).href;
+    window.addEventListener("pageswap", event => {
+      if (event.activation?.entry?.url !== destination) return;
+      const transition = event.viewTransition;
+      transition?.types?.add("library-switch");
+      void transition?.ready.catch(() => {});
+    }, { once: true });
+  }
   if (replace) location.replace(path);
   else location.assign(path);
 }
@@ -60,5 +69,6 @@ export function documentNavigation() {
     const state = hasTransfer ? { [entryKey]: backSteps } : history.state;
     history.replaceState(state, "", location.pathname + location.search);
   }
-  return { existing, initial: hasTransfer ? view : initial, backSteps };
+  const switchingLibraries = hasTransfer && view.name === "library";
+  return { existing, initial: hasTransfer ? view : initial, backSteps, switchingLibraries };
 }

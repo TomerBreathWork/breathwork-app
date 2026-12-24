@@ -14,8 +14,19 @@
     <link rel="icon" type="image/svg+xml" sizes="any" href="%BASE_URL%brand/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%brand/apple-touch-icon.png" />
     <link rel="manifest" href="%BASE_URL%brand/app.webmanifest" />
+    <link rel="preload" as="image" href="/media/backgrounds/3.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/brand/header-logo.webp" fetchpriority="high" />
+    <style>
+      @media (prefers-reduced-motion: no-preference) {
+        @supports selector(:active-view-transition-type(library-switch)) {
+          @view-transition { navigation: auto; }
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="/src/settings-background.css" />
   </head>
   <body>
+    <img class="settings-scenery" src="/media/backgrounds/3.webp" alt="" decoding="sync" fetchpriority="high" />
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

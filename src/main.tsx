@@ -2,12 +2,14 @@ import { PREPARATION_MS } from "./preparation";
 import {
   getPractice,
   practiceForPreset,
+  type LibraryFilter,
   type PracticeId,
 } from "./practices";
 import { useAppNavigation } from "./useAppNavigation";
 import { PracticeLibrary } from "./components/PracticeLibrary";
 import { PracticeDetails } from "./components/PracticeDetails";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { appDefaults, chooseBackground, mediaUrl } from "./media";
 import { validConfiguredRhythm } from "./duration-controls";
@@ -129,6 +131,16 @@ function App() {
     }, launchNavigation, initialScreen);
   const category = navigation.screen.name === "library" ? navigation.screen.filter ?? "all" : "all";
   const showKidsWelcome = kidsDocument && !kidsWelcomeRead;
+  const [pendingCategory, setPendingCategory] = useState<LibraryFilter>();
+  useLayoutEffect(() => {
+    if (!route.switchingLibraries || !CSS.supports("selector(:active-view-transition-type(library-switch))") ||
+      !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    // Keep the outgoing library visible until both destination images can paint.
+    const images = document.querySelectorAll<HTMLImageElement>(".settings-scenery, .brand-mark");
+    void Promise.allSettled(Array.from(images, image => image.decode())).then(() => {
+      document.documentElement.dataset.libraryReady = "";
+    });
+  }, []);
   useEffect(() => {
     if (kidsSelected && session.status === "completed") navigation.endSession();
   },[kidsSelected,session.status,navigation.endSession]);
@@ -143,6 +155,7 @@ function App() {
   useEffect(() => {
     const refreshPreferences = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
+      setPendingCategory(undefined);
       const { sound, volume, background } = loadSettings();
       setAdultSettings(previous => ({ ...previous, sound, volume, background }));
       if (kidsDocument) {
@@ -161,7 +174,7 @@ function App() {
     navigation.snapshotForUpdate,
   );
 
-  const displayedBackground = kidsSelected ? settingsBackground : active ? background : settingsBackground;
+  const practiceBackground = kidsSelected ? settingsBackground : background;
   const valid =
     validConfiguredRhythm(settings.rhythm) &&
     Number.isFinite(settings.minutes) &&
@@ -252,7 +265,8 @@ function App() {
     setAdultSettings(next);
     navigation.open(details, next);
   }
-  function changeLibraryFilter(filter: Parameters<typeof navigation.filterLibrary>[0]) {
+  function changeLibraryFilter(filter: LibraryFilter) {
+    if (pendingCategory !== undefined) return;
     const target: SetupScreen = filter === "all" ? { name: "library" } : { name: "library", filter };
     if (withinDocument(target)) {
       navigation.filterLibrary(filter);
@@ -261,10 +275,12 @@ function App() {
       // cancel. A normal category change replaces the current library entry.
       const replace = kidsDocument || hasReadKidsWelcome();
       const backSteps = navigation.atStart() ? route.backSteps : 1;
+      // Commit the pressed button's feedback before the browser replaces this document.
+      flushSync(() => setPendingCategory(filter));
       analytics.leaveDocument();
       crossDocument(target, replace, replace ? backSteps : backSteps + 1);
+      return;
     }
-    navigation.filterLibrary(filter);
   }
   function acceptKidsWelcome() {
     rememberKidsWelcome();
@@ -313,13 +329,13 @@ function App() {
       dir={language === "he" ? "rtl" : "ltr"}
       lang={language}
     >
-      {displayedBackground && displayedBackground !== failedImage && (
+      {active && practiceBackground && practiceBackground !== failedImage && (
         <img
           className="scenery"
-          src={displayedBackground}
+          src={practiceBackground}
           alt=""
           decoding="async"
-          onError={() => setFailedImage(displayedBackground)}
+          onError={() => setFailedImage(practiceBackground)}
         />
       )}
       <div className="scene-overlay" />
@@ -345,6 +361,7 @@ function App() {
           <PracticeLibrary
             t={t}
             category={showKidsWelcome ? "kids" : category}
+            pendingCategory={pendingCategory}
             onCategory={changeLibraryFilter}
             onSelect={openPractice}
             back={back}

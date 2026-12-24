@@ -11,8 +11,6 @@
   --muted: #5a8c89;
   --aqua: #a6c9c2;
   --ivory: #f6f1e8;
-  /* Settings photograph only: 0 = ivory, 1 = full-strength photo. */
-  --settings-background-opacity: 0.35;
   --practice-background-opacity: 0.8;
   --circle-size: min(72vw, 34dvh, 340px);
 }
@@ -92,11 +90,8 @@ summary:focus-visible {
   z-index: -1;
   background: linear-gradient(180deg, #e8efdf39, #c8dedb1a 45%, #183d3e4d);
 }
-.settings-screen {
-  background: var(--ivory);
-}
-.settings-screen .scenery {
-  opacity: var(--settings-background-opacity);
+.app-page.settings-screen {
+  background: transparent;
 }
 .settings-screen .scene-overlay {
   background: none;
@@ -1535,6 +1530,9 @@ input[type="number"],
   background: #19484a;
   color: #f6f1e8;
 }
+.category-filters button[data-pending] {
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
 .category-filters svg {
   flex: none;
   width: 17px;
@@ -2235,7 +2233,6 @@ input[type="number"],
 @media (min-width: 768px) {
   .app-page {
     /* Reduce the ivory veil by 20%, rather than multiplying photo opacity. */
-    --settings-background-opacity: .48; /* 1 - (1 - .35) * .8 */
     --practice-background-opacity: .84; /* 1 - (1 - .8) * .8 */
     padding: 16px;
   }

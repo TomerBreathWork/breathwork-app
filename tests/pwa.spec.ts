@@ -198,7 +198,7 @@ test("approved assets, initial HTML social metadata, icons and standalone manife
   );
   await expect(page.locator(".brand-mark")).toHaveAttribute(
     "src",
-    "/breathwork-app/brand/original-logo-transparent.png",
+    "/breathwork-app/brand/header-logo.webp",
   );
   for (const selector of ['link[rel="icon"]', 'link[rel="apple-touch-icon"]']) {
     for (const href of await page
@@ -207,8 +207,8 @@ test("approved assets, initial HTML social metadata, icons and standalone manife
       expect((await request.get(href)).ok()).toBe(true);
   }
   await expect(page.locator(".brand-mark")).toHaveJSProperty(
-    "naturalWidth",
-    1236,
+    "naturalHeight",
+    256,
   );
 });
 

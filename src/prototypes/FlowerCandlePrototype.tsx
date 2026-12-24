@@ -30,7 +30,8 @@ export default function FlowerCandlePrototype() {
   const start=()=>{beginPractice();if(session.start())navigation.beginSession(settings);};
   const patch=(p:Partial<Settings>)=>setSettings(value=>kidsSessionSettings(adult,normalizeKidsSettings({...value,...p})));
   return <div className={`app-page kids-prototype ${active?'session':'settings-screen discovery-screen'}`} lang={language} dir={language==='he'?'rtl':'ltr'}>
-    <img className="scenery" src={mediaUrl('media/backgrounds/3.webp')??undefined} alt="" /><div className="scene-overlay" />
+    {active && <img className="scenery" src={mediaUrl('media/backgrounds/3.webp')??undefined} alt="" />}
+    <div className="scene-overlay" />
     {navigation.exitPending&&<SessionExitDialog t={t} stay={navigation.stay} end={navigation.endSession} settling={navigation.settling} />}
     <div className="app-view"><Brand t={t} language={language} onLanguage={active?undefined:setLanguage} />
       {!active?<FlowerCandleIntroduction t={t} language={language} settings={settings} patch={patch} start={start} preparing={session.preparing}

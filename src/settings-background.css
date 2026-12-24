@@ -1,0 +1,55 @@
+/* Paint the library and settings background before the app mounts. */
+:root {
+  --kids-scenery-opacity: 0.18;
+}
+
+body {
+  isolation: isolate;
+  background: var(--ivory, #f6f1e8);
+}
+
+.settings-scenery {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0.35;
+  z-index: -1;
+}
+
+@media (min-width: 768px) {
+  .settings-scenery { opacity: 0.48; }
+}
+
+body:has(.settings-screen.kids-prototype) > .settings-scenery {
+  opacity: var(--kids-scenery-opacity);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(:active-view-transition-type(library-switch)) {
+    :root { view-transition-name: none; }
+    :root:active-view-transition-type(library-switch) { view-transition-name: library; }
+
+    /* Only the old library is captured. The live destination paints underneath. */
+    ::view-transition-old(library) {
+      animation: library-snapshot-timeout 1500ms linear both;
+      mix-blend-mode: normal;
+    }
+
+    :root[data-library-ready]::view-transition-old(library) {
+      animation: library-snapshot-fade 80ms ease-out both;
+    }
+  }
+}
+
+@keyframes library-snapshot-timeout {
+  0%, 90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes library-snapshot-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}

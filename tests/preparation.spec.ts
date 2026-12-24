@@ -39,7 +39,9 @@ test('preparation pause/resume/restart/stop preserve time and never trigger soun
  await page.getByRole('button',{name:en.stop,exact:true}).click();await page.clock.runFor(10000);await expect(page.locator('.settings-panel')).toBeVisible();expect(await page.evaluate(()=>(window as any).sampleAudio.starts.map((event:any)=>event.url.split("/").at(-1)))).toEqual(["high_F4_349Hz.mp3"]);
 });
 test('settings opacity stays 35 percent while practice uses 80 percent and full-opacity controls',async({page})=>{
- await page.goto('./');expect(await page.locator('.scenery').evaluate(el=>getComputedStyle(el).opacity)).toBe('0.35');
+ await page.setViewportSize({width:375,height:812});
+ await page.goto('./');await expect(page.locator('.settings-scenery')).toHaveCSS('opacity','0.35');
+ await configureBreathing(page,{preset:'coherentBreathing'});
  await page.getByRole('button',{name:en.start,exact:true}).click();await expect(page.locator('.session-panel')).toBeVisible();
  expect(await page.locator('.scenery').evaluate(el=>getComputedStyle(el).opacity)).toBe('0.8');expect(await page.locator('.app-view').evaluate(el=>getComputedStyle(el).opacity)).toBe('1');
 });

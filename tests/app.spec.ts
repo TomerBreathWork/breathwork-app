@@ -101,12 +101,13 @@ test('repository subpath loads scripts, styles and both local images',async({pag
  await page.goto('./');
  await expect(page).toHaveURL(/\/breathwork-app\/$/);
  await expect(page.locator('.settings-panel')).toBeVisible();
- await expect.poll(()=>page.locator('.scenery').evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+ await expect.poll(()=>page.locator('.settings-scenery').evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
  for(const name of ['alpine','coast']){
   const response=await request.get(`media/${name}.webp`);
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toContain('image/webp');
  }
+ await configureBreathing(page,{preset:'coherentBreathing'});
  expect(await page.locator('.start-button').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(25, 72, 74)');
  expect(failed).toEqual([]);
 });

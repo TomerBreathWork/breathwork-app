@@ -16,12 +16,14 @@ import { Icon } from "./Icons";
 export function PracticeLibrary({
   t,
   category,
+  pendingCategory,
   onCategory,
   onSelect,
   back,
 }: {
   t: Translator;
   category: LibraryFilter;
+  pendingCategory?: LibraryFilter;
   onCategory: (category: LibraryFilter) => void;
   onSelect: (id: PracticeId) => void;
   back: () => void;
@@ -39,10 +41,12 @@ export function PracticeLibrary({
         className="category-filters"
         role="group"
         aria-label={t("practiceCategories")}
+        aria-busy={pendingCategory !== undefined || undefined}
       >
         <button
           onClick={() => onCategory("all")}
           aria-pressed={category === "all"}
+          data-pending={pendingCategory === "all" || undefined}
         >
           <CompactLabel>{t("allPractices")}</CompactLabel>
         </button>
@@ -51,12 +55,15 @@ export function PracticeLibrary({
             key={id}
             onClick={() => onCategory(id)}
             aria-pressed={category === id}
+            data-pending={pendingCategory === id || undefined}
           >
             <CategoryIcon category={id} />
             <CompactLabel>{t(categoryKey[id])}</CompactLabel>
           </button>
         ))}
-        <button onClick={() => onCategory("kids")} aria-pressed={category === "kids"}><CompactLabel>{t("categoryKids")}</CompactLabel></button>
+        <button onClick={() => onCategory("kids")} aria-pressed={category === "kids"} data-pending={pendingCategory === "kids" || undefined}>
+          <CompactLabel>{t("categoryKids")}</CompactLabel>
+        </button>
       </div>
       <div className="discovery-scroll practice-list">
         {displayed
